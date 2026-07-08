@@ -20,21 +20,21 @@ const heroImage = ref<HTMLImageElement | null>(null)
 const steps = [
   {
     number: '01',
-    title: 'Un tester valida el producto primero',
+    title: 'Porque nadie compra a ciegas',
     description:
-      'Antes de comprometer tu dinero, un tester en China o España revisa una unidad real del producto. Ves fotos, vídeo y opinión honesta antes de que el grupo confirme la compra.',
+      'Un tester en China o en España pone a prueba la calidad del producto real antes de que el grupo mueva un euro. Comprueba que el producto es lo que promete y que la calidad aguanta: fotos, vídeo y veredicto sin filtros, para que decidas con la verdad delante, no con una foto de catálogo.',
   },
   {
     number: '02',
-    title: 'Te unes a un grupo de compra',
+    title: 'Reservas tu plaza, no tu incertidumbre',
     description:
-      'Cada proyecto tiene un número de plazas fijo (las que caben en el contenedor). Reservas tu plaza y ves en tiempo real cuántas quedan.',
+      'Cada proyecto abre un número fijo de plazas: las que caben en el contenedor. Entras, reservas la tuya y ves en tiempo real cuántas quedan libres.',
   },
   {
     number: '03',
-    title: 'Compartimos el contenedor, tú compartes el ahorro',
+    title: 'Un contenedor, un ahorro repartido',
     description:
-      'Flete, aduanas, gestión y transitario se reparten entre todos los compradores del grupo. Tú solo pagas tu producto + tu parte proporcional del contenedor — sin sorpresas.',
+      'Flete, aduanas, gestión y transitario se dividen entre todo el grupo. Tú pagas tu producto y tu parte proporcional del contenedor. Nada más. Sin letra pequeña.',
   },
 ] as const
 
@@ -201,7 +201,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#f7f5f0] font-sans text-slate-900">
+  <div class="min-h-screen bg-[#07162b] font-sans text-slate-100">
     <!-- Nav fija sobre el hero -->
     <header class="fixed inset-x-0 top-0 z-50 bg-transparent">
       <div class="mx-auto flex h-24 max-w-6xl items-center justify-between gap-4 px-4 sm:h-28 sm:px-6">
@@ -394,13 +394,13 @@ onBeforeUnmount(() => {
     </section>
 
     <!-- Cómo funciona -->
-    <section id="como-funciona" class="py-20 sm:py-24">
+    <section id="como-funciona" class="bg-[#07162b] py-20 sm:py-24">
       <div class="mx-auto max-w-6xl px-4 sm:px-6">
         <div class="max-w-2xl">
-          <p class="text-sm font-semibold uppercase tracking-[0.2em] text-amber-700">
+          <p class="text-sm font-semibold uppercase tracking-[0.2em] text-amber-300">
             Cómo funciona
           </p>
-          <h2 class="mt-3 text-3xl font-bold text-slate-900 sm:text-4xl">
+          <h2 class="mt-3 text-3xl font-bold text-white sm:text-4xl">
             Tres pasos para importar sin ir a ciegas
           </h2>
         </div>
@@ -409,21 +409,21 @@ onBeforeUnmount(() => {
           <li
             v-for="step in steps"
             :key="step.number"
-            class="group relative overflow-hidden rounded-2xl border border-slate-300/80 bg-[linear-gradient(135deg,#f8fafc_0%,#d7dde5_45%,#eef2f7_100%)] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_18px_45px_rgba(15,23,42,0.08)] transition hover:-translate-y-1 hover:border-slate-400/80 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_24px_55px_rgba(15,23,42,0.12)]"
+            class="group relative overflow-hidden rounded-2xl border border-sky-300/15 bg-[linear-gradient(135deg,#0b1f3a_0%,#102a4d_48%,#07162b_100%)] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_18px_45px_rgba(0,0,0,0.22)] transition hover:-translate-y-1 hover:border-amber-300/50 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_24px_55px_rgba(0,0,0,0.30)]"
           >
             <div
               class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent"
             />
             <div
-              class="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-white/35 blur-2xl transition group-hover:bg-white/50"
+              class="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-sky-300/10 blur-2xl transition group-hover:bg-amber-300/15"
             />
-            <span class="relative text-4xl font-extrabold text-slate-400/70 transition group-hover:text-amber-500">
+            <span class="relative text-4xl font-extrabold text-sky-100/25 transition group-hover:text-amber-300">
               {{ step.number }}
             </span>
-            <h3 class="relative mt-4 text-xl font-bold text-slate-950">
+            <h3 class="relative mt-4 text-xl font-bold text-white">
               {{ step.title }}
             </h3>
-            <p class="relative mt-3 text-sm leading-relaxed text-slate-700">
+            <p class="relative mt-3 text-sm leading-relaxed text-slate-300">
               {{ step.description }}
             </p>
           </li>
@@ -432,29 +432,29 @@ onBeforeUnmount(() => {
     </section>
 
     <!-- Comparativa -->
-    <section id="comparativa" class="relative overflow-hidden bg-[#f7f5f0] py-20 sm:py-24">
+    <section id="comparativa" class="relative overflow-hidden bg-[#07162b] py-20 sm:py-24">
       <div
         class="pointer-events-none absolute left-1/2 top-16 h-80 w-80 -translate-x-1/2 rounded-full bg-amber-300/25 blur-3xl"
         aria-hidden="true"
       />
       <div
-        class="pointer-events-none absolute bottom-10 right-0 h-72 w-72 rounded-full bg-slate-300/20 blur-3xl"
+        class="pointer-events-none absolute bottom-10 right-0 h-72 w-72 rounded-full bg-sky-500/10 blur-3xl"
         aria-hidden="true"
       />
 
       <div class="relative mx-auto max-w-6xl px-4 sm:px-6">
         <div class="mx-auto max-w-3xl text-center">
           <span
-            class="inline-block rounded-full bg-amber-100/60 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-amber-800"
+            class="inline-block rounded-full bg-amber-300/15 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-amber-300"
           >
             Comparativa
           </span>
-          <h2 class="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
+          <h2 class="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
             Por qué funciona mejor que comprar solo
           </h2>
-          <p class="mx-auto mt-4 max-w-2xl text-lg leading-relaxed text-slate-700">
+          <p class="mx-auto mt-4 max-w-2xl text-lg leading-relaxed text-slate-300">
             No cambia el producto: cambia la forma de traerlo.
-            <span class="font-semibold text-slate-900">{{ appName }}</span>
+            <span class="font-semibold text-white">{{ appName }}</span>
             reparte los costes fijos, valida antes de comprar y convierte una importación solitaria
             en una operación acompañada.
           </p>
@@ -462,10 +462,10 @@ onBeforeUnmount(() => {
 
         <div class="mt-14 grid gap-4 md:grid-cols-[1fr_auto_1fr] md:items-stretch">
           <div
-            class="rounded-[1.5rem] border border-slate-200 bg-white/70 p-6 text-center shadow-sm backdrop-blur-sm transition-all hover:border-slate-300"
+            class="rounded-[1.5rem] border border-sky-300/15 bg-slate-950/30 p-6 text-center shadow-xl shadow-black/15 backdrop-blur-sm transition-all hover:border-sky-200/30"
           >
             <span
-              class="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-lg font-black text-slate-400"
+              class="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-red-400/10 text-lg font-black text-red-300"
               aria-hidden="true"
             >
               ✕
@@ -473,13 +473,13 @@ onBeforeUnmount(() => {
             <p class="mt-4 text-xs font-bold uppercase tracking-widest text-slate-400">
               Comprar en solitario
             </p>
-            <p class="mt-2 text-lg font-semibold text-slate-600">
+            <p class="mt-2 text-lg font-semibold text-slate-200">
               Asumes todo el riesgo y coste fijo
             </p>
           </div>
 
           <div
-            class="hidden items-center justify-center rounded-full border border-slate-200 bg-white px-4 text-xs font-black uppercase tracking-[0.25em] text-slate-400 shadow-sm md:flex"
+            class="hidden items-center justify-center rounded-full border border-sky-300/15 bg-slate-950/45 px-4 text-xs font-black uppercase tracking-[0.25em] text-slate-400 shadow-sm md:flex"
           >
             vs
           </div>
@@ -511,32 +511,32 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <div class="mt-6 overflow-hidden rounded-[1.75rem] border border-slate-200 bg-white/75 shadow-sm backdrop-blur-sm">
+        <div class="mt-6 overflow-hidden rounded-[1.75rem] border border-sky-300/15 bg-slate-950/35 shadow-2xl shadow-black/20 backdrop-blur-sm">
           <div
             v-for="(row, index) in comparisonRows"
             :key="row.aloneTitle"
-            class="grid border-t border-slate-200/70 first:border-t-0 md:grid-cols-[4.5rem_1fr_1fr]"
+            class="grid border-t border-sky-300/10 first:border-t-0 md:grid-cols-[4.5rem_1fr_1fr]"
           >
             <div
-              class="hidden items-center justify-center bg-slate-50 text-sm font-black text-slate-300 md:flex"
+              class="hidden items-center justify-center bg-slate-950/45 text-sm font-black text-slate-500 md:flex"
             >
               {{ String(index + 1).padStart(2, '0') }}
             </div>
 
-            <div class="p-5 md:border-l md:border-slate-200/70 md:p-6">
+            <div class="p-5 md:border-l md:border-sky-300/10 md:p-6">
               <p class="mb-2 text-xs font-bold uppercase tracking-wide text-slate-400 md:hidden">
                 En solitario · {{ String(index + 1).padStart(2, '0') }}
               </p>
               <div class="flex gap-3">
                 <span
-                  class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-red-50 text-sm font-black text-red-500"
+                  class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-red-400/10 text-sm font-black text-red-300"
                   aria-hidden="true"
                 >
                   ✕
                 </span>
                 <div>
-                  <p class="font-semibold text-slate-800">{{ row.aloneTitle }}</p>
-                  <p class="mt-1 text-sm leading-relaxed text-slate-500">
+                  <p class="font-semibold text-slate-200">{{ row.aloneTitle }}</p>
+                  <p class="mt-1 text-sm leading-relaxed text-slate-400">
                     {{ row.aloneDescription }}
                   </p>
                 </div>
@@ -544,7 +544,7 @@ onBeforeUnmount(() => {
             </div>
 
             <div
-              class="border-t border-amber-100 bg-amber-50 p-5 md:border-l md:border-t-0 md:border-amber-200 md:p-6"
+              class="border-t border-amber-300/20 bg-amber-300/10 p-5 md:border-l md:border-t-0 md:border-amber-300/25 md:p-6"
             >
               <p class="mb-2 text-xs font-bold uppercase tracking-wide text-amber-800 md:hidden">
                 Con {{ appName }}
@@ -557,8 +557,8 @@ onBeforeUnmount(() => {
                   ✓
                 </span>
                 <div>
-                  <p class="font-bold text-slate-950">{{ row.groupTitle }}</p>
-                  <p class="mt-1 text-sm leading-relaxed text-slate-700">
+                  <p class="font-bold text-white">{{ row.groupTitle }}</p>
+                  <p class="mt-1 text-sm leading-relaxed text-slate-300">
                     {{ row.groupDescription }}
                   </p>
                 </div>
@@ -567,49 +567,216 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <p class="mx-auto mt-6 max-w-2xl text-center text-sm leading-relaxed text-slate-500">
+        <p class="mx-auto mt-6 max-w-2xl text-center text-sm leading-relaxed text-slate-400">
           Cada campaña muestra su desglose antes de abrir reservas: producto, validación, logística
           y costes de importación.
         </p>
       </div>
     </section>
 
+    <!-- Ejemplo práctico -->
+    <section class="relative overflow-hidden bg-[#07162b] py-20 sm:py-24">
+      <div
+        class="pointer-events-none absolute left-0 top-1/3 h-80 w-80 rounded-full bg-red-400/10 blur-3xl"
+        aria-hidden="true"
+      />
+      <div
+        class="pointer-events-none absolute bottom-10 right-10 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl"
+        aria-hidden="true"
+      />
+
+      <div class="relative mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="mx-auto max-w-3xl text-center">
+          <span
+            class="inline-block rounded-full bg-sky-300/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-sky-200"
+          >
+            Ejemplo real
+          </span>
+          <h2 class="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+            Una moto eléctrica no se compra solo por la foto
+          </h2>
+          <p class="mx-auto mt-4 max-w-2xl text-lg leading-relaxed text-slate-300">
+            El precio de fábrica puede parecer irresistible, pero el coste real aparece cuando llega:
+            calidad dudosa, certificaciones incompletas, aduanas caras y transporte que nadie había
+            calculado bien.
+          </p>
+        </div>
+
+        <div
+          class="landing-moto-stage relative mx-auto mt-12 flex min-h-[18rem] max-w-4xl items-center justify-center overflow-hidden rounded-[2.5rem] border border-emerald-300/20 bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.18),transparent_38%),linear-gradient(135deg,rgba(15,23,42,0.72),rgba(7,22,43,0.92))] p-8 shadow-2xl shadow-black/25"
+        >
+          <div
+            class="pointer-events-none absolute left-10 top-8 rounded-full border border-red-300/20 bg-red-400/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-red-200"
+          >
+            Sin validar
+          </div>
+          <div
+            class="pointer-events-none absolute right-8 top-8 rounded-full border border-emerald-300/25 bg-emerald-300/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-emerald-100"
+          >
+            Validada
+          </div>
+          <div
+            class="pointer-events-none absolute bottom-8 left-8 hidden rounded-2xl border border-sky-300/15 bg-slate-950/50 px-4 py-3 text-sm font-semibold text-slate-200 backdrop-blur sm:block"
+          >
+            Calidad probada
+          </div>
+          <div
+            class="pointer-events-none absolute bottom-8 right-8 hidden rounded-2xl border border-amber-300/20 bg-amber-300/10 px-4 py-3 text-sm font-semibold text-amber-100 backdrop-blur sm:block"
+          >
+            Costes compartidos
+          </div>
+          <div
+            class="pointer-events-none absolute bottom-10 left-1/2 h-10 w-64 -translate-x-1/2 rounded-full bg-emerald-300/25 blur-xl"
+            aria-hidden="true"
+          />
+          <img
+            src="/images/Moto3.png"
+            alt="Moto eléctrica validada por Importalia"
+            class="landing-moto-image relative z-10 w-full min-w-0 max-w-[17rem] drop-shadow-[0_28px_45px_rgba(16,185,129,0.28)] sm:max-w-sm"
+            loading="lazy"
+          />
+        </div>
+
+        <div class="mt-12 grid gap-5 lg:grid-cols-2">
+          <article
+            class="relative overflow-hidden rounded-[2rem] border border-red-300/20 bg-red-950/15 p-6 shadow-2xl shadow-black/20 sm:p-8"
+          >
+            <div
+              class="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-red-400/10 blur-2xl"
+              aria-hidden="true"
+            />
+            <div class="relative">
+              <div class="flex items-center gap-3">
+                <span
+                  class="flex h-11 w-11 items-center justify-center rounded-2xl bg-red-400/10 text-xl font-black text-red-300"
+                  aria-hidden="true"
+                >
+                  ✕
+                </span>
+                <div>
+                  <p class="text-xs font-bold uppercase tracking-[0.2em] text-red-200/80">
+                    Compra a ciegas
+                  </p>
+                  <h3 class="mt-1 text-2xl font-black text-white">Barata al principio, cara al final</h3>
+                </div>
+              </div>
+
+              <ul class="mt-7 space-y-4 text-sm leading-relaxed text-slate-300">
+                <li class="flex gap-3">
+                  <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-red-300" />
+                  La moto llega y la calidad real no se parece a la foto del catálogo.
+                </li>
+                <li class="flex gap-3">
+                  <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-red-300" />
+                  Faltan certificaciones o documentación técnica para venderla con tranquilidad.
+                </li>
+                <li class="flex gap-3">
+                  <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-red-300" />
+                  Aduanas, transporte y gestión se pagan en solitario, sin nadie con quien repartirlos.
+                </li>
+                <li class="flex gap-3">
+                  <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-red-300" />
+                  Si el producto falla, el problema ya está en tu almacén y el margen desaparece.
+                </li>
+              </ul>
+            </div>
+          </article>
+
+          <article
+            class="relative overflow-hidden rounded-[2rem] border border-emerald-300/25 bg-emerald-300/10 p-6 shadow-2xl shadow-emerald-950/20 sm:p-8"
+          >
+            <div
+              class="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-emerald-300/15 blur-2xl"
+              aria-hidden="true"
+            />
+            <span
+              class="absolute right-6 top-6 rounded-full bg-amber-400 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-slate-950"
+            >
+              Con Importalia
+            </span>
+            <div class="relative">
+              <div class="flex items-center gap-3 pr-24">
+                <span
+                  class="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-300 text-xl font-black text-slate-950"
+                  aria-hidden="true"
+                >
+                  ✓
+                </span>
+                <div>
+                  <p class="text-xs font-bold uppercase tracking-[0.2em] text-emerald-200">
+                    Producto validado
+                  </p>
+                  <h3 class="mt-1 text-2xl font-black text-white">Compras con pruebas, no promesas</h3>
+                </div>
+              </div>
+
+              <ul class="mt-7 space-y-4 text-sm leading-relaxed text-slate-200">
+                <li class="flex gap-3">
+                  <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-emerald-300" />
+                  Un tester revisa una unidad real antes de que el grupo comprometa dinero.
+                </li>
+                <li class="flex gap-3">
+                  <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-emerald-300" />
+                  Se comprueba calidad, acabados, funcionamiento y documentación del producto.
+                </li>
+                <li class="flex gap-3">
+                  <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-emerald-300" />
+                  Certificaciones, aduanas, flete y transitario se tienen en cuenta desde el inicio.
+                </li>
+                <li class="flex gap-3">
+                  <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-emerald-300" />
+                  Los gastos de transporte y gestión se comparten entre compradores del mismo contenedor.
+                </li>
+              </ul>
+            </div>
+          </article>
+        </div>
+
+        <div
+          class="mt-6 rounded-[1.75rem] border border-amber-300/20 bg-amber-300/10 p-5 text-center text-sm font-semibold leading-relaxed text-amber-100 sm:p-6"
+        >
+          La diferencia no es solo pagar menos: es saber qué estás comprando, qué documentos trae y
+          cuánto cuesta ponerlo realmente en España.
+        </div>
+      </div>
+    </section>
+
     <!-- Confianza -->
-    <section id="confianza" class="py-20 sm:py-24">
+    <section id="confianza" class="bg-[#07162b] py-20 sm:py-24">
       <div class="mx-auto max-w-6xl px-4 sm:px-6">
         <div class="grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
           <blockquote
-            class="relative rounded-3xl border border-slate-200 bg-white p-8 shadow-sm sm:p-10"
+            class="relative rounded-3xl border border-sky-300/15 bg-slate-950/35 p-8 shadow-2xl shadow-black/20 backdrop-blur-sm sm:p-10"
           >
             <span class="text-6xl leading-none text-amber-200" aria-hidden="true">
               “
             </span>
-            <p class="mt-2 text-xl leading-relaxed text-slate-700 sm:text-2xl">
+            <p class="mt-2 text-xl leading-relaxed text-slate-200 sm:text-2xl">
               Somos el punto de encuentro entre compradores particulares y fábricas chinas
               verificadas, gestionando cada paso: validación de producto, consolidación del
               contenedor y despacho en destino.
             </p>
-            <footer class="mt-6 text-sm font-medium text-slate-500">— {{ appName }}</footer>
+            <footer class="mt-6 text-sm font-medium text-slate-400">— {{ appName }}</footer>
           </blockquote>
 
           <div class="space-y-4">
-            <div class="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-6">
-              <p class="text-sm font-semibold text-slate-800">Testimonios</p>
-              <p class="mt-2 text-sm leading-relaxed text-slate-500">
+            <div class="rounded-2xl border border-dashed border-sky-300/20 bg-slate-950/25 p-6">
+              <p class="text-sm font-semibold text-white">Testimonios</p>
+              <p class="mt-2 text-sm leading-relaxed text-slate-400">
                 Publicaremos opiniones reales cuando se completen los primeros grupos. Sin
                 reseñas inventadas: solo experiencias verificables.
               </p>
             </div>
             <div class="grid grid-cols-2 gap-4">
-              <div class="rounded-2xl border border-slate-200 bg-white p-5 text-center">
-                <p class="text-3xl font-bold text-slate-300">—</p>
-                <p class="mt-1 text-xs font-medium uppercase tracking-wide text-slate-500">
+              <div class="rounded-2xl border border-sky-300/15 bg-slate-950/30 p-5 text-center">
+                <p class="text-3xl font-bold text-slate-500">—</p>
+                <p class="mt-1 text-xs font-medium uppercase tracking-wide text-slate-400">
                   Grupos completados
                 </p>
               </div>
-              <div class="rounded-2xl border border-slate-200 bg-white p-5 text-center">
-                <p class="text-3xl font-bold text-slate-300">—</p>
-                <p class="mt-1 text-xs font-medium uppercase tracking-wide text-slate-500">
+              <div class="rounded-2xl border border-sky-300/15 bg-slate-950/30 p-5 text-center">
+                <p class="text-3xl font-bold text-slate-500">—</p>
+                <p class="mt-1 text-xs font-medium uppercase tracking-wide text-slate-400">
                   Unidades validadas
                 </p>
               </div>
@@ -639,17 +806,17 @@ onBeforeUnmount(() => {
     </section>
 
     <!-- Footer -->
-    <footer class="border-t border-slate-200 bg-[#f7f5f0] py-10">
+    <footer class="border-t border-sky-300/15 bg-[#061326] py-10">
       <div
-        class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-sm text-slate-500 sm:flex-row sm:px-6"
+        class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-sm text-slate-400 sm:flex-row sm:px-6"
       >
         <p>© {{ new Date().getFullYear() }} {{ appName }}. Compras conjuntas desde China a España.</p>
         <div class="flex gap-6">
-          <RouterLink to="/campaigns" class="transition hover:text-slate-800">
+          <RouterLink to="/campaigns" class="transition hover:text-white">
             Proyectos
           </RouterLink>
-          <RouterLink to="/login" class="transition hover:text-slate-800">Entrar</RouterLink>
-          <RouterLink to="/register" class="transition hover:text-slate-800">Registro</RouterLink>
+          <RouterLink to="/login" class="transition hover:text-white">Entrar</RouterLink>
+          <RouterLink to="/register" class="transition hover:text-white">Registro</RouterLink>
         </div>
       </div>
     </footer>
@@ -709,6 +876,22 @@ onBeforeUnmount(() => {
   transform: translate(-50%, -50%) scale(1.25);
 }
 
+.landing-moto-stage::before {
+  content: '';
+  position: absolute;
+  inset: 18%;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.22), transparent 68%);
+  filter: blur(18px);
+  animation: moto-glow 3.8s ease-in-out infinite alternate;
+}
+
+.landing-moto-image {
+  animation: moto-float 4.6s ease-in-out infinite alternate;
+  transform-origin: center bottom;
+  will-change: transform;
+}
+
 @keyframes hero-orbit {
   from {
     transform: translate3d(-1%, 0, 0) scale(1.03) rotate(-0.25deg);
@@ -736,6 +919,28 @@ onBeforeUnmount(() => {
     box-shadow:
       0 0 0 0 rgba(251, 191, 36, 0),
       0 0 18px rgba(251, 191, 36, 0.75);
+  }
+}
+
+@keyframes moto-float {
+  from {
+    transform: translate3d(-0.35rem, 0.25rem, 0) rotate(-1.5deg);
+  }
+
+  to {
+    transform: translate3d(0.35rem, -0.35rem, 0) rotate(1.25deg);
+  }
+}
+
+@keyframes moto-glow {
+  from {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1.08);
   }
 }
 
@@ -790,6 +995,11 @@ onBeforeUnmount(() => {
   }
 
   .landing-sea-point {
+    animation: none;
+  }
+
+  .landing-moto-stage::before,
+  .landing-moto-image {
     animation: none;
   }
 }

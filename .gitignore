@@ -4,6 +4,7 @@
 
 node_modules
 dist
+.vercel
 
 .insforge
 .cursor/mcp.json

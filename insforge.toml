@@ -2,6 +2,8 @@
 allowed_redirect_urls = [
   "http://localhost:5173/auth/callback",
   "http://127.0.0.1:5173/auth/callback",
+  "https://importalia.vercel.app/auth/callback",
+  "https://importalia-aseran74s-projects.vercel.app/auth/callback",
 ]
 require_email_verification = true
 verify_email_method = "code"
