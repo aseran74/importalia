@@ -7,6 +7,7 @@ import { useAddressStore } from '@/features/auth/store/useAddressStore'
 import CampaignProgress from '@/features/campaigns/components/CampaignProgress.vue'
 import CampaignStatusBadge from '@/features/campaigns/components/CampaignStatusBadge.vue'
 import JoinCampaignModal from '@/features/orders/components/JoinCampaignModal.vue'
+import CampaignDetailShell from '@/features/campaigns/components/CampaignDetailShell.vue'
 import StarRatingInput from '@/shared/components/StarRatingInput.vue'
 import { useCountdown } from '@/shared/composables/useCountdown'
 import { useCurrencyFormat } from '@/shared/composables/useCurrencyFormat'
@@ -202,15 +203,15 @@ onMounted(async () => {
 </script>
 
 <template>
+  <CampaignDetailShell>
   <section class="mx-auto max-w-7xl space-y-6 px-4 pb-16 pt-4 sm:px-6 lg:px-8">
     <div class="flex items-center justify-between">
-      <button
-        type="button"
+      <RouterLink
+        to="/campaigns"
         class="inline-flex items-center gap-1 text-sm font-medium text-slate-400 transition hover:text-white"
-        @click="router.back()"
       >
-        <span aria-hidden="true">←</span> Volver
-      </button>
+        <span aria-hidden="true">←</span> Volver a campañas
+      </RouterLink>
 
       <div class="flex items-center gap-2">
         <button
@@ -403,23 +404,24 @@ onMounted(async () => {
               {{ canJoin ? '🚀 Unirme ahora' : 'Campaña no disponible' }}
             </button>
 
-            <div v-else class="space-y-3">
-              <RouterLink
-                :to="`/campaigns/${campaign.id}/edit`"
-                class="block w-full rounded-xl bg-amber-400 px-4 py-3 text-center text-sm font-bold text-slate-950 transition hover:bg-amber-300"
-              >
-                Editar campaña
-              </RouterLink>
-              <p
-                class="rounded-xl bg-indigo-950 px-4 py-3 text-center text-sm font-medium text-indigo-300"
-              >
-                {{
-                  authStore.isAdmin && !isOwner
-                    ? 'Estás gestionando esta campaña como administrador'
-                    : 'Eres el organizador de esta campaña'
-                }}
-              </p>
-            </div>
+            <RouterLink
+              v-else
+              :to="`/campaigns/${campaign.id}/edit`"
+              class="block w-full rounded-xl bg-indigo-600 px-4 py-3.5 text-center text-base font-semibold text-white shadow-sm transition hover:bg-indigo-700 active:scale-[0.99]"
+            >
+              Editar campaña
+            </RouterLink>
+
+            <p
+              v-if="canManageCampaign"
+              class="text-center text-xs text-slate-400"
+            >
+              {{
+                authStore.isAdmin && !isOwner
+                  ? 'Gestionas esta campaña como administrador'
+                  : 'Eres el organizador de esta campaña'
+              }}
+            </p>
 
             <ul class="space-y-1.5 text-sm text-slate-400">
               <li v-if="campaign.shippingIncluded" class="flex items-center gap-2">
@@ -800,4 +802,5 @@ onMounted(async () => {
       @success="handleJoinSuccess"
     />
   </section>
+  </CampaignDetailShell>
 </template>

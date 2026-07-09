@@ -1,13 +1,13 @@
 const OAUTH_REDIRECT_KEY = 'importalia_oauth_redirect'
 
 export function getAppOrigin(): string {
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return window.location.origin
+  }
+
   const fromEnv = import.meta.env.VITE_APP_URL
   if (fromEnv) {
     return fromEnv.replace(/\/$/, '')
-  }
-
-  if (typeof window !== 'undefined') {
-    return window.location.origin
   }
 
   return 'http://localhost:5173'

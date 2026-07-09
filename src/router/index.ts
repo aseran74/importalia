@@ -12,6 +12,12 @@ const router = createRouter({
       meta: { title: 'Importa en grupo desde China' },
     },
     {
+      path: '/campaigns/:id',
+      name: 'campaign-detail',
+      component: () => import('@/features/campaigns/views/CampaignDetailView.vue'),
+      meta: { title: 'Detalle de campaña' },
+    },
+    {
       path: '/',
       component: AppLayout,
       children: [
@@ -20,12 +26,6 @@ const router = createRouter({
           name: 'campaigns',
           component: () => import('@/features/campaigns/views/CampaignsView.vue'),
           meta: { title: 'Campañas' },
-        },
-        {
-          path: 'campaigns/:id',
-          name: 'campaign-detail',
-          component: () => import('@/features/campaigns/views/CampaignDetailView.vue'),
-          meta: { title: 'Detalle de campaña' },
         },
         {
           path: 'campaigns/:id/edit',

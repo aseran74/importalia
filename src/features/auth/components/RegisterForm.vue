@@ -2,7 +2,6 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
-import AppButton from '@/shared/components/AppButton.vue'
 import AppInput from '@/shared/components/AppInput.vue'
 import GoogleAuthButton from '@/features/auth/components/GoogleAuthButton.vue'
 
@@ -51,16 +50,7 @@ async function handleSubmit(): Promise<void> {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <GoogleAuthButton />
-
-    <div class="flex items-center gap-3">
-      <div class="h-px flex-1 bg-slate-200" />
-      <span class="text-xs font-medium uppercase tracking-wide text-slate-400">o con email</span>
-      <div class="h-px flex-1 bg-slate-200" />
-    </div>
-
-    <form class="space-y-4" @submit.prevent="handleSubmit">
+  <form class="space-y-5" @submit.prevent="handleSubmit">
     <AppInput
       v-model="name"
       label="Nombre"
@@ -91,9 +81,20 @@ async function handleSubmit(): Promise<void> {
       {{ formError }}
     </p>
 
-    <AppButton type="submit" class="w-full" :loading="authStore.loading">
-      Crear cuenta
-    </AppButton>
-    </form>
-  </div>
+    <button
+      type="submit"
+      class="w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+      :disabled="authStore.loading"
+    >
+      {{ authStore.loading ? 'Creando cuenta…' : 'Crear cuenta' }}
+    </button>
+
+    <div class="flex items-center gap-3">
+      <div class="h-px flex-1 bg-slate-200" />
+      <span class="text-xs font-medium uppercase tracking-wide text-slate-400">o</span>
+      <div class="h-px flex-1 bg-slate-200" />
+    </div>
+
+    <GoogleAuthButton label="Registrarse con Google" />
+  </form>
 </template>
