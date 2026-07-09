@@ -1,3 +1,6 @@
+<img width="1913" height="921" alt="Caratula" src="https://github.com/user-attachments/assets/487e5c76-3f2c-4826-8077-58a671852f0d" />
+
+
 # Importalia
 
 Importalia es una plataforma para importar productos desde China en grupo, compartiendo costes de contenedor, gestión aduanera y validación de producto antes de comprar a ciegas.
@@ -6,7 +9,8 @@ La idea es sencilla: una campaña agrupa compradores interesados en el mismo pro
 
 ## Qué Problema Resuelve
 
-Comprar barato en China no siempre significa importar barato. Cuando una persona compra sola, el envío, los aranceles, la gestión y el riesgo de calidad pueden disparar el coste real.
+Comprar barato en China no siempre significa importar barato. Cuando una persona compra sola, el envío, los aranceles, la gestión y el riesgo de calidad pueden disparar el coste real.<img width="1115" height="913" alt="Campaña" src="https://github.com/user-attachments/assets/d6214445-538f-47bd-8101-851f120c848f" />
+
 
 Importalia convierte esa compra individual en una compra conjunta:
 
