@@ -10,6 +10,7 @@ import LoginForm from '@/features/auth/components/LoginForm.vue'
     subtitle="¡Bienvenido de nuevo! Introduce tus datos para acceder a tus campañas y pedidos."
     welcome-title="Bienvenido de nuevo a Importalia"
     welcome-text="Únete a compras conjuntas desde China, comparte contenedor y reduce costes de transporte, aduanas y validación."
+    hero-image="/images/Hero.png"
   >
     <LoginForm />
 

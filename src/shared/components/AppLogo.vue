@@ -2,9 +2,11 @@
 withDefaults(
   defineProps<{
     heightClass?: string
+    variant?: 'default' | 'on-light'
   }>(),
   {
     heightClass: 'h-20 w-auto max-w-[24rem] object-contain object-left',
+    variant: 'default',
   },
 )
 </script>
@@ -13,6 +15,6 @@ withDefaults(
   <img
     src="/images/logo/Logo3.png"
     alt="Importalia — Conectando mercados"
-    :class="heightClass"
+    :class="[heightClass, variant === 'on-light' && 'brightness-0']"
   />
 </template>

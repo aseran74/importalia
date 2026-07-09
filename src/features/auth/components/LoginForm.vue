@@ -59,7 +59,7 @@ async function handleSubmit(): Promise<void> {
 </script>
 
 <template>
-  <form class="space-y-5" @submit.prevent="handleSubmit">
+  <form class="space-y-3.5" @submit.prevent="handleSubmit">
     <AppInput
       v-model="email"
       label="Email"
@@ -146,7 +146,7 @@ async function handleSubmit(): Promise<void> {
 
     <button
       type="submit"
-      class="w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+      class="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
       :disabled="authStore.loading"
     >
       {{ authStore.loading ? 'Entrando…' : 'Iniciar sesión' }}
