@@ -50,6 +50,7 @@ type CampaignRow = {
   featured: boolean
   created_at: string
   updated_at: string
+  admin_finalized: boolean
 }
 
 type OrderRow = {
@@ -141,6 +142,7 @@ export function mapCampaign(row: CampaignRow): Campaign {
     trackingNumber: row.tracking_number ?? undefined,
     tags: row.tags ?? [],
     featured: row.featured,
+    adminFinalized: row.admin_finalized,
     createdAt: new Date(row.created_at),
     updatedAt: new Date(row.updated_at),
   }
@@ -286,6 +288,7 @@ export function toCampaignUpdate(dto: UpdateCampaignDTO): Record<string, unknown
     payload.estimated_delivery = dto.estimatedDelivery
   }
   if (dto.images !== undefined) payload.images = dto.images
+  if (dto.adminFinalized !== undefined) payload.admin_finalized = dto.adminFinalized
 
   return payload
 }

@@ -37,6 +37,9 @@ export const campaignService = {
     if (filters.status) query = query.eq('status', filters.status)
     if (filters.category) query = query.eq('category', filters.category)
     if (filters.featured !== undefined) query = query.eq('featured', filters.featured)
+    if (filters.adminFinalized !== undefined) {
+      query = query.eq('admin_finalized', filters.adminFinalized)
+    }
     if (filters.organizerId) query = query.eq('organizer_id', filters.organizerId)
     if (filters.search) {
       query = query.ilike('title', `%${filters.search}%`)

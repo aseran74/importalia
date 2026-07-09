@@ -100,6 +100,7 @@ export interface Campaign {
   // Metadatos
   tags: string[]
   featured: boolean
+  adminFinalized: boolean
   createdAt: Date
   updatedAt: Date
 }
@@ -150,12 +151,14 @@ export interface UpdateCampaignDTO extends Partial<CreateCampaignDTO> {
   trackingNumber?: string
   estimatedDelivery?: string
   images?: string[]
+  adminFinalized?: boolean
 }
 
 export interface CampaignFilters {
   status?: CampaignStatus
   category?: CampaignCategory
   featured?: boolean
+  adminFinalized?: boolean
   organizerId?: string
   search?: string
   page?: number

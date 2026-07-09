@@ -1,24 +1,31 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import CampaignStatusBadge from '@/features/campaigns/components/CampaignStatusBadge.vue'
 import { useCampaignStore } from '@/features/campaigns/store/useCampaignStore'
 import { useCurrencyFormat } from '@/shared/composables/useCurrencyFormat'
 import type { CampaignFilters } from '@/types/campaign.types'
 
+type AdminTab = 'active' | 'finalized'
+
 const campaignStore = useCampaignStore()
 const { formatEur } = useCurrencyFormat()
 
-const filters = ref<CampaignFilters>({
+const activeTab = ref<AdminTab>('active')
+
+const filters = computed<CampaignFilters>(() => ({
+  adminFinalized: activeTab.value === 'finalized',
   sortBy: 'createdAt',
   sortOrder: 'desc',
   page: 1,
   limit: 50,
-})
+}))
 
 function load(): void {
   void campaignStore.fetchCampaigns(filters.value)
 }
+
+watch(activeTab, load)
 
 onMounted(load)
 </script>
@@ -31,8 +38,35 @@ onMounted(load)
       </p>
       <h1 class="mt-2 text-3xl font-bold text-white">Campañas</h1>
       <p class="mt-2 max-w-2xl text-slate-300">
-        Revisa todas las campañas y edita su información, costes, estado o publicación.
+        Gestiona campañas activas o revisa las que has marcado como finalizadas.
       </p>
+
+      <div class="mt-6 inline-flex rounded-xl border border-white/10 bg-slate-950/70 p-1">
+        <button
+          type="button"
+          class="rounded-lg px-4 py-2 text-sm font-semibold transition"
+          :class="
+            activeTab === 'active'
+              ? 'bg-amber-400 text-slate-950'
+              : 'text-slate-400 hover:text-white'
+          "
+          @click="activeTab = 'active'"
+        >
+          Activas
+        </button>
+        <button
+          type="button"
+          class="rounded-lg px-4 py-2 text-sm font-semibold transition"
+          :class="
+            activeTab === 'finalized'
+              ? 'bg-amber-400 text-slate-950'
+              : 'text-slate-400 hover:text-white'
+          "
+          @click="activeTab = 'finalized'"
+        >
+          Finalizadas
+        </button>
+      </div>
     </div>
 
     <div v-if="campaignStore.loading" class="h-80 animate-pulse rounded-3xl bg-white/10" />
@@ -64,6 +98,12 @@ onMounted(load)
               <td class="px-4 py-4">
                 <p class="font-semibold text-white">{{ campaign.title }}</p>
                 <p class="mt-1 text-xs text-slate-500">{{ campaign.category }}</p>
+                <p
+                  v-if="campaign.adminFinalized"
+                  class="mt-1 text-xs font-semibold uppercase tracking-wide text-amber-300"
+                >
+                  Finalizada por admin
+                </p>
               </td>
               <td class="px-4 py-4">
                 <CampaignStatusBadge :status="campaign.status" />
@@ -96,7 +136,11 @@ onMounted(load)
       </div>
 
       <p v-if="campaignStore.campaigns.length === 0" class="px-4 py-10 text-center text-slate-400">
-        No hay campañas para administrar.
+        {{
+          activeTab === 'finalized'
+            ? 'No hay campañas finalizadas.'
+            : 'No hay campañas activas para administrar.'
+        }}
       </p>
     </div>
   </section>

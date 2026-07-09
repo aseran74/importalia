@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useCampaignStore } from '@/features/campaigns/store/useCampaignStore'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
@@ -34,7 +34,7 @@ const authStore = useAuthStore()
 const addressStore = useAddressStore()
 const { formatEur } = useCurrencyFormat()
 
-const campaignId = route.params.id as string
+const campaignId = computed(() => route.params.id as string)
 const joinModalOpen = ref(false)
 const selectedImageIndex = ref(0)
 const isFavorite = ref(false)
@@ -188,18 +188,24 @@ async function openJoinModal(): Promise<void> {
 }
 
 function handleJoinSuccess(_order: Order): void {
-  void campaignStore.fetchById(campaignId)
+  void campaignStore.fetchById(campaignId.value)
   void router.push('/my-orders')
 }
 
-onMounted(async () => {
-  await campaignStore.fetchById(campaignId)
-  selectedImageIndex.value = 0
+watch(
+  campaignId,
+  async (id) => {
+    if (!id) return
 
-  if (route.query.join === '1' && canJoin.value) {
-    await openJoinModal()
-  }
-})
+    selectedImageIndex.value = 0
+    await campaignStore.fetchById(id)
+
+    if (route.query.join === '1' && canJoin.value) {
+      await openJoinModal()
+    }
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -270,7 +276,23 @@ onMounted(async () => {
       {{ campaignStore.error }}
     </div>
 
-    <template v-else-if="campaign">
+    <div
+      v-else-if="!campaign"
+      class="rounded-2xl border border-white/10 bg-white/[0.04] px-6 py-12 text-center"
+    >
+      <p class="text-lg font-semibold text-white">Campaña no encontrada</p>
+      <p class="mt-2 text-sm text-slate-400">
+        Puede que se haya eliminado o el enlace no sea correcto.
+      </p>
+      <RouterLink
+        to="/campaigns"
+        class="mt-6 inline-flex rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-300"
+      >
+        Ver todas las campañas
+      </RouterLink>
+    </div>
+
+    <template v-else>
       <div class="space-y-6">
         <div class="space-y-4">
           <div

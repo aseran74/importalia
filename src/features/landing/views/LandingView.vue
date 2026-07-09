@@ -385,10 +385,14 @@ onBeforeUnmount(() => {
           Comprar en China es barato.<br />Traerlo a España, no.
         </h2>
         <p class="mt-6 text-lg leading-relaxed text-slate-300">
-          Un solo producto pagando envío individual, aranceles y gestión aduanera puede costarte
-          <strong class="text-white">3–5 veces más</strong>
-          que el producto en sí. Y si además no tienes forma de comprobar la calidad antes de que
-          lleguen 40 unidades a tu puerta… el riesgo se dispara.
+          En Importalia nos especializamos en
+          <strong class="text-white">campañas de productos chinos de calidad</strong>
+          : desde motocicletas y bicis eléctricas hasta tiendas de campaña hinchables o tablas de
+          jetsurf. Como ventaja, tenemos un
+          <strong class="text-white">ojeador que comprueba la calidad</strong>
+          de los productos, a la vez que compartimos los gastos de aduanas, transporte y
+          certificaciones y homologaciones para que sean
+          <strong class="text-white">mucho menores</strong>.
         </p>
       </div>
     </section>

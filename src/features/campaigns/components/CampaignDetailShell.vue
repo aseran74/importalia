@@ -41,6 +41,13 @@ async function handleLogout(): Promise<void> {
           >
             Campañas
           </RouterLink>
+          <RouterLink
+            v-if="authStore.isAdmin"
+            to="/admin/campaigns"
+            class="hidden text-sm font-medium text-amber-300 transition hover:text-amber-200 sm:inline"
+          >
+            Admin
+          </RouterLink>
         </div>
 
         <div class="flex items-center gap-2">

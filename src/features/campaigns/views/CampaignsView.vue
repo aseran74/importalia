@@ -10,7 +10,7 @@ const campaignStore = useCampaignStore()
 const router = useRouter()
 
 const filters = ref<Filters>({
-  status: 'open',
+  adminFinalized: false,
   sortBy: 'createdAt',
   sortOrder: 'desc',
   page: 1,
