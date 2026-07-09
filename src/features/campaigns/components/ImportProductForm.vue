@@ -6,17 +6,30 @@ import StarRatingInput from '@/shared/components/StarRatingInput.vue'
 import ProductImageUpload from '@/features/campaigns/components/ProductImageUpload.vue'
 import ImportShippingCalculator from '@/features/campaigns/components/ImportShippingCalculator.vue'
 import { useCurrencyFormat } from '@/shared/composables/useCurrencyFormat'
-import type { CampaignCategory, CreateCampaignDTO } from '@/types/campaign.types'
+import type {
+  Campaign,
+  CampaignCategory,
+  CreateCampaignDTO,
+  DeliveryPort,
+} from '@/types/campaign.types'
 import type { SupplierPlatform } from '@/types/supplier.types'
 
 const emit = defineEmits<{
   submit: [dto: CreateCampaignDTO, images: File[], mode: 'draft' | 'publish']
 }>()
 
-defineProps<{
+const props = withDefaults(defineProps<{
   loading?: boolean
   error?: string | null
-}>()
+  initialCampaign?: Campaign | null
+  submitLabel?: string
+  draftLabel?: string
+  requireImages?: boolean
+}>(), {
+  submitLabel: 'Publicar campaña',
+  draftLabel: 'Guardar borrador',
+  requireImages: true,
+})
 
 const { formatEur } = useCurrencyFormat()
 
@@ -36,6 +49,15 @@ const categories: { value: CampaignCategory; label: string }[] = [
   { value: 'other', label: 'Otros' },
 ]
 
+const deliveryPorts: { value: DeliveryPort; label: string }[] = [
+  { value: 'algeciras', label: 'Algeciras' },
+  { value: 'valencia', label: 'Valencia' },
+  { value: 'barcelona', label: 'Barcelona' },
+  { value: 'bilbao', label: 'Bilbao' },
+  { value: 'cartagena', label: 'Cartagena' },
+  { value: 'las_palmas', label: 'Las Palmas' },
+]
+
 const platformLabels: Record<SupplierPlatform, string> = {
   aliexpress: 'AliExpress',
   '1688': '1688.com',
@@ -52,9 +74,16 @@ const form = reactive({
   unitPriceEur: '' as string | number,
   unitPriceCny: '' as string | number,
   productCostEur: '' as string | number,
+  transportTotalEur: '' as string | number,
+  costLogisticsEur: '' as string | number,
+  customsTotalEur: '' as string | number,
   costIvaEur: '' as string | number,
   costArancelesEur: '' as string | number,
+  certificationsRequired: false,
+  certificationsTotalEur: '' as string | number,
   costCertificacionesEur: '' as string | number,
+  deliveryPort: '' as DeliveryPort | '',
+  containerUnits: '' as string | number,
   minUnits: '' as string | number,
   maxUnits: '' as string | number,
   deadline: '',
@@ -65,6 +94,10 @@ const form = reactive({
   sellerComments: '',
   sellerRepurchasePct: '' as string | number,
   ojeadorValidated: false,
+  ojeadorName: '',
+  ojeadorLocation: '',
+  ojeadorRating: null as number | null,
+  ojeadorComments: '',
   spainSalesName: '',
   spainSalesPhone: '',
   spainSalesEmail: '',
@@ -91,18 +124,44 @@ function parseAmount(value: string | number): number {
   return Number.isFinite(amount) && amount > 0 ? amount : 0
 }
 
-function handleLogisticsCost(cost: number, scenario: 'medio_contenedor' | 'contenedor_entero'): void {
+function roundMoney(value: number): number {
+  return Math.round(value * 100) / 100
+}
+
+function unitsForCostSplit(): number {
+  const calculatedUnits = Number(form.containerUnits)
+  const minUnits = Number(form.minUnits)
+  if (Number.isFinite(calculatedUnits) && calculatedUnits > 0) return calculatedUnits
+  if (Number.isFinite(minUnits) && minUnits > 0) return minUnits
+  return 0
+}
+
+function splitTotalByUnits(total: string | number): number {
+  const units = unitsForCostSplit()
+  if (units <= 0) return 0
+  return roundMoney(parseAmount(total) / units)
+}
+
+function handleLogisticsCost(
+  cost: number,
+  scenario: 'medio_contenedor' | 'contenedor_entero',
+  total: number,
+  units: number,
+): void {
   logisticsCostPerUnit.value = cost
   logisticsScenario.value =
     scenario === 'medio_contenedor' ? 'medio contenedor' : 'contenedor entero'
+  form.transportTotalEur = roundMoney(total)
+  form.costLogisticsEur = roundMoney(cost)
+  form.containerUnits = units
 }
 
 const importCostBreakdown = computed(() => ({
   product: parseAmount(form.productCostEur),
-  logistics: logisticsCostPerUnit.value ?? 0,
+  logistics: parseAmount(form.costLogisticsEur),
   iva: parseAmount(form.costIvaEur),
   aranceles: parseAmount(form.costArancelesEur),
-  certificaciones: parseAmount(form.costCertificacionesEur),
+  certificaciones: form.certificationsRequired ? parseAmount(form.costCertificacionesEur) : 0,
 }))
 
 const suggestedUnitPrice = computed(() => {
@@ -113,12 +172,43 @@ const suggestedUnitPrice = computed(() => {
 
 const hasImportCostBreakdown = computed(() => {
   const { product, logistics, iva, aranceles, certificaciones } = importCostBreakdown.value
-  return product > 0 || logistics > 0 || iva > 0 || aranceles > 0 || certificaciones > 0
+  return (
+    product > 0 ||
+    logistics > 0 ||
+    parseAmount(form.transportTotalEur) > 0 ||
+    parseAmount(form.customsTotalEur) > 0 ||
+    iva > 0 ||
+    aranceles > 0 ||
+    parseAmount(form.certificationsTotalEur) > 0 ||
+    certificaciones > 0
+  )
 })
 
 function applySuggestedUnitPrice(): void {
   if (suggestedUnitPrice.value != null) {
     form.unitPriceEur = Math.round(suggestedUnitPrice.value * 100) / 100
+  }
+}
+
+function applyTransportUnitCost(): void {
+  const cost = splitTotalByUnits(form.transportTotalEur)
+  if (cost > 0) {
+    form.costLogisticsEur = cost
+    logisticsCostPerUnit.value = cost
+  }
+}
+
+function applyCustomsUnitCost(): void {
+  const cost = splitTotalByUnits(form.customsTotalEur)
+  if (cost > 0) {
+    form.costArancelesEur = cost
+  }
+}
+
+function applyCertificationsUnitCost(): void {
+  const cost = splitTotalByUnits(form.certificationsTotalEur)
+  if (cost > 0) {
+    form.costCertificacionesEur = cost
   }
 }
 
@@ -154,6 +244,97 @@ if (!form.deadline) {
   form.deadline = defaultDeadline()
 }
 
+function toDateTimeLocal(date: Date): string {
+  const local = new Date(date)
+  local.setMinutes(local.getMinutes() - local.getTimezoneOffset())
+  return local.toISOString().slice(0, 16)
+}
+
+function toDateInput(date?: Date): string {
+  if (!date) return ''
+  const local = new Date(date)
+  local.setMinutes(local.getMinutes() - local.getTimezoneOffset())
+  return local.toISOString().slice(0, 10)
+}
+
+function hydrateFromCampaign(campaign: Campaign): void {
+  form.title = campaign.title
+  form.description = campaign.description
+  form.productUrl = campaign.productUrl
+  form.category = campaign.category
+  form.unitPriceEur = campaign.unitPriceEur
+  form.unitPriceCny = campaign.unitPriceCny ?? ''
+  form.transportTotalEur = campaign.transportTotalEur ?? ''
+  form.costLogisticsEur = campaign.costLogisticsEur ?? ''
+  form.productCostEur = ''
+  form.customsTotalEur = campaign.customsTotalEur ?? ''
+  form.costIvaEur = campaign.costIvaEur ?? ''
+  form.costArancelesEur = campaign.costArancelesEur ?? ''
+  form.certificationsRequired = campaign.certificationsRequired ?? false
+  form.certificationsTotalEur = campaign.certificationsTotalEur ?? ''
+  form.costCertificacionesEur = campaign.costCertificacionesEur ?? ''
+  form.deliveryPort = campaign.deliveryPort ?? ''
+  form.containerUnits = campaign.containerUnits ?? ''
+  form.minUnits = campaign.minUnits
+  form.maxUnits = campaign.maxUnits ?? ''
+  form.deadline = toDateTimeLocal(campaign.deadline)
+  form.estimatedDelivery = toDateInput(campaign.estimatedDelivery)
+  form.shippingIncluded = campaign.shippingIncluded
+  form.customsDutyIncluded = campaign.customsDutyIncluded
+  form.sellerRating = campaign.sellerRating ?? null
+  form.sellerComments = campaign.sellerComments ?? ''
+  form.sellerRepurchasePct = campaign.sellerRepurchasePct ?? ''
+  form.ojeadorValidated = campaign.ojeadorValidated ?? false
+  form.ojeadorName = campaign.ojeadorName ?? ''
+  form.ojeadorLocation = campaign.ojeadorLocation ?? ''
+  form.ojeadorRating = campaign.ojeadorRating ?? null
+  form.ojeadorComments = campaign.ojeadorComments ?? ''
+  form.spainSalesName = campaign.spainSalesName ?? ''
+  form.spainSalesPhone = campaign.spainSalesPhone ?? ''
+  form.spainSalesEmail = campaign.spainSalesEmail ?? ''
+  form.spainSalesWhatsapp = campaign.spainSalesWhatsapp ?? ''
+  form.tags = campaign.tags.join(', ')
+  logisticsCostPerUnit.value = campaign.costLogisticsEur ?? null
+  logisticsScenario.value = campaign.costLogisticsEur != null ? 'coste guardado' : null
+  images.value = []
+}
+
+watch(
+  () => [form.transportTotalEur, form.containerUnits, form.minUnits],
+  () => {
+    applyTransportUnitCost()
+  },
+)
+
+watch(
+  () => [form.customsTotalEur, form.containerUnits, form.minUnits],
+  () => {
+    applyCustomsUnitCost()
+  },
+)
+
+watch(
+  () => [form.certificationsTotalEur, form.containerUnits, form.minUnits, form.certificationsRequired],
+  () => {
+    if (form.certificationsRequired) {
+      applyCertificationsUnitCost()
+    } else {
+      form.certificationsTotalEur = ''
+      form.costCertificacionesEur = ''
+    }
+  },
+)
+
+watch(
+  () => props.initialCampaign,
+  (campaign) => {
+    if (campaign) {
+      hydrateFromCampaign(campaign)
+    }
+  },
+  { immediate: true },
+)
+
 watch(
   () => form.productUrl,
   (url) => {
@@ -175,12 +356,18 @@ function validateStep(step: number): string | null {
   if (step === 0) {
     if (form.title.trim().length < 3) return 'El nombre del producto debe tener al menos 3 caracteres'
     if (!form.productUrl.trim().startsWith('http')) return 'Pega la URL del producto en China'
-    if (images.value.length === 0) return 'Sube al menos una foto del producto'
+    const existingImages = props.initialCampaign?.images.length ?? 0
+    if (props.requireImages && existingImages + images.value.length === 0) {
+      return 'Sube al menos una foto del producto'
+    }
     if (form.sellerRepurchasePct !== '') {
       const pct = Number(form.sellerRepurchasePct)
       if (!Number.isFinite(pct) || pct < 0 || pct > 100) {
         return 'El ratio de recompra debe ser un porcentaje entre 0 y 100'
       }
+    }
+    if (form.ojeadorRating != null && (form.ojeadorRating < 0 || form.ojeadorRating > 5)) {
+      return 'La valoración del ojeador debe estar entre 0 y 5 estrellas'
     }
     const email = form.spainSalesEmail.trim()
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -192,6 +379,7 @@ function validateStep(step: number): string | null {
   if (step === 1) {
     if (Number(form.unitPriceEur) <= 0) return 'Indica el precio por unidad en euros'
     if (Number(form.minUnits) <= 0) return 'Indica el mínimo de unidades para activar el pedido'
+    if (!form.deliveryPort) return 'Selecciona el puerto de entrega en España'
     if (form.maxUnits !== '' && Number(form.maxUnits) < Number(form.minUnits)) {
       return 'El máximo no puede ser menor que el mínimo'
     }
@@ -225,10 +413,20 @@ function buildDto(status: 'draft' | 'open'): CreateCampaignDTO {
     category: form.category,
     unitPriceEur: Number(form.unitPriceEur),
     unitPriceCny: form.unitPriceCny !== '' ? Number(form.unitPriceCny) : undefined,
-    costLogisticsEur: logisticsCostPerUnit.value ?? undefined,
+    transportTotalEur: parseAmount(form.transportTotalEur) || undefined,
+    costLogisticsEur: parseAmount(form.costLogisticsEur) || undefined,
+    customsTotalEur: parseAmount(form.customsTotalEur) || undefined,
     costIvaEur: parseAmount(form.costIvaEur) || undefined,
     costArancelesEur: parseAmount(form.costArancelesEur) || undefined,
-    costCertificacionesEur: parseAmount(form.costCertificacionesEur) || undefined,
+    certificationsRequired: form.certificationsRequired,
+    certificationsTotalEur: form.certificationsRequired
+      ? parseAmount(form.certificationsTotalEur) || undefined
+      : undefined,
+    costCertificacionesEur: form.certificationsRequired
+      ? parseAmount(form.costCertificacionesEur) || undefined
+      : undefined,
+    deliveryPort: form.deliveryPort || undefined,
+    containerUnits: form.containerUnits !== '' ? Number(form.containerUnits) : undefined,
     minUnits: Number(form.minUnits),
     maxUnits: form.maxUnits !== '' ? Number(form.maxUnits) : undefined,
     deadline: new Date(form.deadline).toISOString(),
@@ -242,6 +440,10 @@ function buildDto(status: 'draft' | 'open'): CreateCampaignDTO {
     sellerRepurchasePct:
       form.sellerRepurchasePct !== '' ? Number(form.sellerRepurchasePct) : undefined,
     ojeadorValidated: form.ojeadorValidated,
+    ojeadorName: form.ojeadorName.trim() || undefined,
+    ojeadorLocation: form.ojeadorLocation.trim() || undefined,
+    ojeadorRating: form.ojeadorRating ?? undefined,
+    ojeadorComments: form.ojeadorComments.trim() || undefined,
     spainSalesName: form.spainSalesName.trim() || undefined,
     spainSalesPhone: form.spainSalesPhone.trim() || undefined,
     spainSalesEmail: form.spainSalesEmail.trim() || undefined,
@@ -270,7 +472,7 @@ function handleSubmit(mode: 'draft' | 'publish'): void {
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div class="import-form-dark space-y-6">
     <ol class="flex gap-2">
       <li
         v-for="(label, index) in steps"
@@ -373,6 +575,43 @@ function handleSubmit(mode: 'draft' | 'publish'): void {
               </span>
             </span>
           </label>
+
+          <div
+            v-if="form.ojeadorValidated"
+            class="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4"
+          >
+            <div>
+              <h4 class="text-sm font-semibold text-slate-900">Datos del Ojeador</h4>
+              <p class="mt-1 text-xs text-slate-500">
+                Añade quién ha revisado el producto y su valoración real tras la inspección.
+              </p>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+              <AppInput
+                v-model="form.ojeadorName"
+                label="Nombre del Ojeador"
+                placeholder="Ej. Laura Wang"
+              />
+              <AppInput
+                v-model="form.ojeadorLocation"
+                label="Ubicación"
+                placeholder="Ej. Shenzhen, China"
+              />
+            </div>
+
+            <StarRatingInput v-model="form.ojeadorRating" label="Estrellas del Ojeador" />
+
+            <label class="block space-y-1.5">
+              <span class="text-sm font-medium text-slate-700">Comentarios del Ojeador</span>
+              <textarea
+                v-model="form.ojeadorComments"
+                rows="3"
+                placeholder="Ej. Producto probado, acabados correctos, embalaje mejorable..."
+                class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              />
+            </label>
+          </div>
         </div>
 
         <div class="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
@@ -441,7 +680,7 @@ function handleSubmit(mode: 'draft' | 'publish'): void {
 
         <div>
           <span class="mb-2 block text-sm font-medium text-slate-700">Fotos del producto</span>
-          <ProductImageUpload v-model="images" />
+          <ProductImageUpload v-model="images" :existing-urls="initialCampaign?.images ?? []" />
         </div>
       </div>
 
@@ -459,21 +698,47 @@ function handleSubmit(mode: 'draft' | 'publish'): void {
 
         <ImportShippingCalculator @cost-per-unit="handleLogisticsCost" />
 
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label class="block space-y-1.5">
+            <span class="text-sm font-medium text-slate-700">Puerto de entrega en España</span>
+            <select
+              v-model="form.deliveryPort"
+              class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              required
+            >
+              <option value="" disabled>Selecciona puerto</option>
+              <option v-for="port in deliveryPorts" :key="port.value" :value="port.value">
+                {{ port.label }}
+              </option>
+            </select>
+          </label>
+
+          <AppInput
+            v-model="form.containerUnits"
+            label="Unidades calculadas en contenedor"
+            type="number"
+            placeholder="Se rellena con la calculadora"
+          />
+        </div>
+
         <p
           v-if="logisticsCostPerUnit != null"
           class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
         >
           Coste logístico estimado ({{ logisticsScenario }}):
           <strong>{{ formatEur(logisticsCostPerUnit) }}/ud</strong>
+          <span v-if="form.containerUnits" class="ml-1">
+            con {{ Number(form.containerUnits).toLocaleString('es-ES') }} uds calculadas.
+          </span>
         </p>
 
         <div class="space-y-3">
-          <h3 class="text-sm font-semibold text-slate-900">Desglose de costes por unidad</h3>
+          <h3 class="text-sm font-semibold text-slate-900">Desglose de costes por campaña y unidad</h3>
           <p class="text-sm text-slate-600">
-            Indica el precio de compra y los impuestos o trámites para calcular el precio final en
-            España.
+            Los totales se dividen automáticamente entre las unidades calculadas por contenedor,
+            pero puedes ajustar cada precio individual.
           </p>
-          <div class="grid gap-4 sm:grid-cols-2">
+          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <AppInput
               v-model="form.productCostEur"
               label="Precio de compra (€/ud)"
@@ -481,23 +746,94 @@ function handleSubmit(mode: 'draft' | 'publish'): void {
               placeholder="8.00"
             />
             <AppInput
+              v-model="form.transportTotalEur"
+              label="Transporte total (€)"
+              type="number"
+              placeholder="4500"
+            />
+            <div class="space-y-1.5">
+              <AppInput
+                v-model="form.costLogisticsEur"
+                label="Transporte individual (€/ud)"
+                type="number"
+                placeholder="Auto"
+              />
+              <button
+                type="button"
+                class="text-xs font-semibold text-indigo-600 hover:text-indigo-800"
+                @click="applyTransportUnitCost"
+              >
+                Recalcular desde total
+              </button>
+            </div>
+            <AppInput
+              v-model="form.customsTotalEur"
+              label="Aduanas total (€)"
+              type="number"
+              placeholder="1200"
+            />
+            <div class="space-y-1.5">
+              <AppInput
+                v-model="form.costArancelesEur"
+                label="Aduanas individual (€/ud)"
+                type="number"
+                placeholder="Auto"
+              />
+              <button
+                type="button"
+                class="text-xs font-semibold text-indigo-600 hover:text-indigo-800"
+                @click="applyCustomsUnitCost"
+              >
+                Recalcular desde total
+              </button>
+            </div>
+            <AppInput
               v-model="form.costIvaEur"
               label="Coste IVA (€/ud)"
               type="number"
               placeholder="1.68"
             />
-            <AppInput
-              v-model="form.costArancelesEur"
-              label="Aranceles (€/ud)"
-              type="number"
-              placeholder="0.50"
+          </div>
+        </div>
+
+        <div class="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <label class="flex items-start gap-3 text-sm text-slate-700">
+            <input
+              v-model="form.certificationsRequired"
+              type="checkbox"
+              class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600"
             />
+            <span>
+              <span class="font-medium">Necesita certificaciones u homologaciones</span>
+              <span class="mt-0.5 block text-xs text-slate-500">
+                Actívalo si el producto requiere CE, homologación, ensayos técnicos o documentación
+                específica para venderlo en España.
+              </span>
+            </span>
+          </label>
+
+          <div v-if="form.certificationsRequired" class="grid gap-4 sm:grid-cols-2">
             <AppInput
-              v-model="form.costCertificacionesEur"
-              label="Certificaciones (€/ud)"
+              v-model="form.certificationsTotalEur"
+              label="Certificaciones/homologaciones total (€)"
               type="number"
-              placeholder="0.25"
+              placeholder="900"
             />
+            <div class="space-y-1.5">
+              <AppInput
+                v-model="form.costCertificacionesEur"
+                label="Certificaciones/homologaciones individual (€/ud)"
+                type="number"
+                placeholder="Auto"
+              />
+              <button
+                type="button"
+                class="text-xs font-semibold text-indigo-600 hover:text-indigo-800"
+                @click="applyCertificationsUnitCost"
+              >
+                Recalcular desde total
+              </button>
+            </div>
           </div>
         </div>
 
@@ -670,10 +1006,43 @@ function handleSubmit(mode: 'draft' | 'publish'): void {
                 {{ form.unitPriceEur ? formatEur(Number(form.unitPriceEur)) : '—' }}
               </dd>
             </div>
+            <div v-if="form.deliveryPort" class="flex justify-between gap-4">
+              <dt>Puerto</dt>
+              <dd class="font-medium text-slate-900">
+                {{ deliveryPorts.find((port) => port.value === form.deliveryPort)?.label }}
+              </dd>
+            </div>
+            <div v-if="form.containerUnits" class="flex justify-between gap-4">
+              <dt>Uds contenedor</dt>
+              <dd class="font-medium text-slate-900">
+                {{ Number(form.containerUnits).toLocaleString('es-ES') }}
+              </dd>
+            </div>
             <div
               v-if="hasImportCostBreakdown"
               class="border-t border-slate-200 pt-2 text-xs text-slate-500"
             >
+              <div
+                v-if="parseAmount(form.transportTotalEur) > 0"
+                class="flex justify-between gap-4"
+              >
+                <dt>Transporte total</dt>
+                <dd>{{ formatEur(parseAmount(form.transportTotalEur)) }}</dd>
+              </div>
+              <div
+                v-if="importCostBreakdown.logistics > 0"
+                class="flex justify-between gap-4"
+              >
+                <dt>Transporte/ud</dt>
+                <dd>{{ formatEur(importCostBreakdown.logistics) }}</dd>
+              </div>
+              <div
+                v-if="parseAmount(form.customsTotalEur) > 0"
+                class="flex justify-between gap-4"
+              >
+                <dt>Aduanas total</dt>
+                <dd>{{ formatEur(parseAmount(form.customsTotalEur)) }}</dd>
+              </div>
               <div
                 v-if="importCostBreakdown.iva > 0"
                 class="flex justify-between gap-4"
@@ -685,14 +1054,21 @@ function handleSubmit(mode: 'draft' | 'publish'): void {
                 v-if="importCostBreakdown.aranceles > 0"
                 class="flex justify-between gap-4"
               >
-                <dt>Aranceles/ud</dt>
+                <dt>Aduanas/ud</dt>
                 <dd>{{ formatEur(importCostBreakdown.aranceles) }}</dd>
+              </div>
+              <div
+                v-if="form.certificationsRequired && parseAmount(form.certificationsTotalEur) > 0"
+                class="flex justify-between gap-4"
+              >
+                <dt>Cert./homolog. total</dt>
+                <dd>{{ formatEur(parseAmount(form.certificationsTotalEur)) }}</dd>
               </div>
               <div
                 v-if="importCostBreakdown.certificaciones > 0"
                 class="flex justify-between gap-4"
               >
-                <dt>Certificaciones/ud</dt>
+                <dt>Cert./homolog. /ud</dt>
                 <dd>{{ formatEur(importCostBreakdown.certificaciones) }}</dd>
               </div>
             </div>
@@ -702,14 +1078,19 @@ function handleSubmit(mode: 'draft' | 'publish'): void {
             </div>
             <div class="flex justify-between gap-4">
               <dt>Fotos</dt>
-              <dd class="font-medium text-slate-900">{{ images.length }}</dd>
+              <dd class="font-medium text-slate-900">
+                {{ (initialCampaign?.images.length ?? 0) + images.length }}
+              </dd>
             </div>
             <div
               v-if="
                 form.sellerRating != null ||
                 form.sellerRepurchasePct !== '' ||
                 form.sellerComments ||
-                form.ojeadorValidated
+                form.ojeadorValidated ||
+                form.ojeadorName ||
+                form.ojeadorRating != null ||
+                form.ojeadorComments
               "
               class="border-t border-slate-200 pt-2"
             >
@@ -724,6 +1105,14 @@ function handleSubmit(mode: 'draft' | 'publish'): void {
               <div v-if="form.ojeadorValidated" class="flex justify-between gap-4">
                 <dt>Ojeador</dt>
                 <dd class="font-medium text-emerald-700">Validado</dd>
+              </div>
+              <div v-if="form.ojeadorName" class="flex justify-between gap-4">
+                <dt>Nombre Ojeador</dt>
+                <dd class="text-right font-medium text-slate-900">{{ form.ojeadorName }}</dd>
+              </div>
+              <div v-if="form.ojeadorRating != null" class="flex justify-between gap-4">
+                <dt>Valoración Ojeador</dt>
+                <dd class="font-medium text-slate-900">{{ form.ojeadorRating }}/5</dd>
               </div>
             </div>
             <div v-if="hasSpainSalesContact" class="border-t border-slate-200 pt-2">
@@ -765,7 +1154,7 @@ function handleSubmit(mode: 'draft' | 'publish'): void {
             :loading="loading"
             @click="handleSubmit('draft')"
           >
-            Guardar borrador
+            {{ draftLabel }}
           </AppButton>
 
           <AppButton
@@ -782,10 +1171,90 @@ function handleSubmit(mode: 'draft' | 'publish'): void {
             :loading="loading"
             @click="handleSubmit('publish')"
           >
-            Publicar campaña
+            {{ submitLabel }}
           </AppButton>
         </div>
       </div>
     </form>
   </div>
 </template>
+
+<style scoped>
+.import-form-dark :deep(.bg-white),
+.import-form-dark :deep(.bg-slate-50) {
+  border-color: rgb(255 255 255 / 0.1);
+  background: linear-gradient(135deg, rgb(15 23 42 / 0.94), rgb(8 18 36 / 0.96));
+}
+
+.import-form-dark :deep(.border-slate-200),
+.import-form-dark :deep(.border-slate-100),
+.import-form-dark :deep(.border-slate-300) {
+  border-color: rgb(255 255 255 / 0.12);
+}
+
+.import-form-dark :deep(.text-slate-900),
+.import-form-dark :deep(.text-slate-800),
+.import-form-dark :deep(.text-slate-700) {
+  color: rgb(241 245 249);
+}
+
+.import-form-dark :deep(.text-slate-600),
+.import-form-dark :deep(.text-slate-500) {
+  color: rgb(203 213 225 / 0.82);
+}
+
+.import-form-dark :deep(input:not([type='checkbox'])),
+.import-form-dark :deep(textarea),
+.import-form-dark :deep(select) {
+  border-color: rgb(148 163 184 / 0.24);
+  background-color: rgb(2 6 23 / 0.48);
+  color: rgb(248 250 252);
+}
+
+.import-form-dark :deep(input:not([type='checkbox'])::placeholder),
+.import-form-dark :deep(textarea::placeholder) {
+  color: rgb(148 163 184 / 0.75);
+}
+
+.import-form-dark :deep(input:not([type='checkbox']):focus),
+.import-form-dark :deep(textarea:focus),
+.import-form-dark :deep(select:focus) {
+  border-color: rgb(251 191 36 / 0.72);
+  box-shadow: 0 0 0 2px rgb(251 191 36 / 0.18);
+}
+
+.import-form-dark :deep(option) {
+  background-color: rgb(15 23 42);
+  color: rgb(248 250 252);
+}
+
+.import-form-dark :deep(.bg-emerald-50) {
+  border-color: rgb(16 185 129 / 0.28);
+  background: rgb(6 78 59 / 0.28);
+}
+
+.import-form-dark :deep(.text-emerald-800),
+.import-form-dark :deep(.text-emerald-700) {
+  color: rgb(110 231 183);
+}
+
+.import-form-dark :deep(.bg-indigo-50) {
+  border-color: rgb(251 191 36 / 0.28);
+  background: rgb(120 53 15 / 0.28);
+}
+
+.import-form-dark :deep(.text-indigo-800),
+.import-form-dark :deep(.text-indigo-700),
+.import-form-dark :deep(.text-indigo-600) {
+  color: rgb(252 211 77);
+}
+
+.import-form-dark :deep(.bg-amber-50) {
+  background: rgb(120 53 15 / 0.26);
+}
+
+.import-form-dark :deep(.text-amber-800),
+.import-form-dark :deep(.text-amber-700) {
+  color: rgb(253 230 138);
+}
+</style>

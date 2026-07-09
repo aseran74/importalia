@@ -29,6 +29,10 @@ const navItems = computed<NavItem[]>(() => {
       { to: '/my-campaigns', label: 'Mis campañas', icon: 'my-campaigns', requiresAuth: true },
       { to: '/my-campaigns/create', label: 'Importar producto', icon: 'plus', requiresAuth: true },
     )
+
+    if (authStore.isAdmin) {
+      items.push({ to: '/admin/campaigns', label: 'Admin campañas', icon: 'campaigns', requiresAuth: true })
+    }
   }
 
   return items

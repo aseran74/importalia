@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useCampaignStore } from '@/features/campaigns/store/useCampaignStore'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { useAddressStore } from '@/features/auth/store/useAddressStore'
@@ -36,11 +36,25 @@ const isOwner = computed(
   () => campaign.value?.organizerId === authStore.user?.id,
 )
 
+const canManageCampaign = computed(() => isOwner.value || authStore.isAdmin)
+
 const hasSpainSalesContact = computed(() => {
   const c = campaign.value
   if (!c) return false
   return Boolean(
     c.spainSalesName || c.spainSalesPhone || c.spainSalesEmail || c.spainSalesWhatsapp,
+  )
+})
+
+const hasOjeadorData = computed(() => {
+  const c = campaign.value
+  if (!c) return false
+  return Boolean(
+    c.ojeadorValidated ||
+      c.ojeadorName ||
+      c.ojeadorLocation ||
+      c.ojeadorRating != null ||
+      c.ojeadorComments,
   )
 })
 
@@ -150,8 +164,7 @@ onMounted(async () => {
             v-if="
               campaign.sellerRating != null ||
               campaign.sellerRepurchasePct != null ||
-              campaign.sellerComments ||
-              campaign.ojeadorValidated
+              campaign.sellerComments
             "
             class="space-y-3 rounded-2xl border border-slate-200 p-4"
           >
@@ -172,11 +185,39 @@ onMounted(async () => {
             <p v-if="campaign.sellerComments" class="text-sm text-slate-600">
               {{ campaign.sellerComments }}
             </p>
-            <p
-              v-if="campaign.ojeadorValidated"
-              class="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700"
-            >
-              Validado por ojeador local
+          </div>
+
+          <div
+            v-if="hasOjeadorData"
+            class="space-y-3 rounded-2xl border border-slate-200 p-4"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-semibold text-slate-900">Ojeador</h2>
+              <span
+                v-if="campaign.ojeadorValidated"
+                class="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700"
+              >
+                Producto validado
+              </span>
+            </div>
+            <dl class="space-y-2 text-sm text-slate-600">
+              <div v-if="campaign.ojeadorName" class="flex justify-between gap-4">
+                <dt>Nombre</dt>
+                <dd class="font-medium text-slate-900">{{ campaign.ojeadorName }}</dd>
+              </div>
+              <div v-if="campaign.ojeadorLocation" class="flex justify-between gap-4">
+                <dt>Ubicación</dt>
+                <dd class="font-medium text-slate-900">{{ campaign.ojeadorLocation }}</dd>
+              </div>
+            </dl>
+            <StarRatingInput
+              v-if="campaign.ojeadorRating != null"
+              :model-value="campaign.ojeadorRating"
+              label="Valoración del Ojeador"
+              readonly
+            />
+            <p v-if="campaign.ojeadorComments" class="text-sm text-slate-600">
+              {{ campaign.ojeadorComments }}
             </p>
           </div>
 
@@ -229,7 +270,7 @@ onMounted(async () => {
           </div>
 
           <button
-            v-if="!isOwner"
+            v-if="!canManageCampaign"
             type="button"
             class="w-full rounded-xl px-4 py-3 text-sm font-semibold transition"
             :class="
@@ -243,12 +284,22 @@ onMounted(async () => {
             {{ canJoin ? 'Unirse a la campaña' : 'Campaña no disponible' }}
           </button>
 
-          <p
-            v-else
-            class="rounded-xl bg-indigo-50 px-4 py-3 text-center text-sm font-medium text-indigo-700"
-          >
-            Eres el organizador de esta campaña
-          </p>
+          <div v-else class="space-y-3">
+            <RouterLink
+              :to="`/campaigns/${campaign.id}/edit`"
+              class="block w-full rounded-xl bg-amber-400 px-4 py-3 text-center text-sm font-bold text-slate-950 transition hover:bg-amber-300"
+            >
+              Editar campaña
+            </RouterLink>
+
+            <p class="rounded-xl bg-indigo-50 px-4 py-3 text-center text-sm font-medium text-indigo-700">
+              {{
+                authStore.isAdmin && !isOwner
+                  ? 'Estás gestionando esta campaña como administrador'
+                  : 'Eres el organizador de esta campaña'
+              }}
+            </p>
+          </div>
         </div>
       </div>
     </article>

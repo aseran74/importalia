@@ -9,7 +9,12 @@ import {
 } from '@/shared/utils/shippingCostCalculator'
 
 const emit = defineEmits<{
-  'cost-per-unit': [value: number, scenario: 'medio_contenedor' | 'contenedor_entero']
+  'cost-per-unit': [
+    value: number,
+    scenario: 'medio_contenedor' | 'contenedor_entero',
+    total: number,
+    units: number,
+  ]
 }>()
 
 const { formatEur } = useCurrencyFormat()
@@ -47,7 +52,13 @@ function handleCalculate(): void {
       current.costePorUnidadEur < best.costePorUnidadEur ? current : best,
     )
 
-    emit('cost-per-unit', mejorEscenario.costePorUnidadEur, mejorEscenario.id)
+    emit(
+      'cost-per-unit',
+      mejorEscenario.costePorUnidadEur,
+      mejorEscenario.id,
+      mejorEscenario.costeTotalEur,
+      mejorEscenario.unidades,
+    )
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'No se pudo calcular el coste'
   } finally {

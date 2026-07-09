@@ -1,4 +1,4 @@
-import type { Campaign, CampaignCategory, CampaignStatus } from '../types/campaign.types'
+import type { Campaign, CampaignCategory, CampaignStatus, DeliveryPort } from '../types/campaign.types'
 import type { CreateCampaignDTO, UpdateCampaignDTO } from '../types/campaign.types'
 import type { CreateOrderDTO, Order, OrderStatus, PaymentStatus, UpdateOrderStatusDTO } from '../types/order.types'
 import type { User, UserRole } from '../types/user.types'
@@ -12,14 +12,24 @@ type CampaignRow = {
   category: CampaignCategory
   unit_price_eur: number
   unit_price_cny: number | null
+  transport_total_eur: number | null
   cost_logistics_eur: number | null
+  customs_total_eur: number | null
   cost_iva_eur: number | null
   cost_aranceles_eur: number | null
+  certifications_required: boolean | null
+  certifications_total_eur: number | null
   cost_certificaciones_eur: number | null
+  delivery_port: DeliveryPort | null
+  container_units: number | null
   seller_rating: number | null
   seller_comments: string | null
   seller_repurchase_pct: number | null
   ojeador_validated: boolean
+  ojeador_name: string | null
+  ojeador_location: string | null
+  ojeador_rating: number | null
+  ojeador_comments: string | null
   spain_sales_name: string | null
   spain_sales_phone: string | null
   spain_sales_email: string | null
@@ -84,20 +94,33 @@ export function mapCampaign(row: CampaignRow): Campaign {
     category: row.category,
     unitPriceEur: Number(row.unit_price_eur),
     unitPriceCny: row.unit_price_cny != null ? Number(row.unit_price_cny) : undefined,
+    transportTotalEur:
+      row.transport_total_eur != null ? Number(row.transport_total_eur) : undefined,
     costLogisticsEur:
       row.cost_logistics_eur != null ? Number(row.cost_logistics_eur) : undefined,
+    customsTotalEur:
+      row.customs_total_eur != null ? Number(row.customs_total_eur) : undefined,
     costIvaEur: row.cost_iva_eur != null ? Number(row.cost_iva_eur) : undefined,
     costArancelesEur:
       row.cost_aranceles_eur != null ? Number(row.cost_aranceles_eur) : undefined,
+    certificationsRequired: row.certifications_required ?? false,
+    certificationsTotalEur:
+      row.certifications_total_eur != null ? Number(row.certifications_total_eur) : undefined,
     costCertificacionesEur:
       row.cost_certificaciones_eur != null
         ? Number(row.cost_certificaciones_eur)
         : undefined,
+    deliveryPort: row.delivery_port ?? undefined,
+    containerUnits: row.container_units ?? undefined,
     sellerRating: row.seller_rating != null ? Number(row.seller_rating) : undefined,
     sellerComments: row.seller_comments?.trim() || undefined,
     sellerRepurchasePct:
       row.seller_repurchase_pct != null ? Number(row.seller_repurchase_pct) : undefined,
     ojeadorValidated: row.ojeador_validated,
+    ojeadorName: row.ojeador_name?.trim() || undefined,
+    ojeadorLocation: row.ojeador_location?.trim() || undefined,
+    ojeadorRating: row.ojeador_rating != null ? Number(row.ojeador_rating) : undefined,
+    ojeadorComments: row.ojeador_comments?.trim() || undefined,
     spainSalesName: row.spain_sales_name?.trim() || undefined,
     spainSalesPhone: row.spain_sales_phone?.trim() || undefined,
     spainSalesEmail: row.spain_sales_email?.trim() || undefined,
@@ -172,14 +195,24 @@ export function toCampaignInsert(
     category: dto.category,
     unit_price_eur: dto.unitPriceEur,
     unit_price_cny: dto.unitPriceCny ?? null,
+    transport_total_eur: dto.transportTotalEur ?? null,
     cost_logistics_eur: dto.costLogisticsEur ?? null,
+    customs_total_eur: dto.customsTotalEur ?? null,
     cost_iva_eur: dto.costIvaEur ?? 0,
     cost_aranceles_eur: dto.costArancelesEur ?? 0,
+    certifications_required: dto.certificationsRequired ?? false,
+    certifications_total_eur: dto.certificationsTotalEur ?? 0,
     cost_certificaciones_eur: dto.costCertificacionesEur ?? 0,
+    delivery_port: dto.deliveryPort ?? null,
+    container_units: dto.containerUnits ?? null,
     seller_rating: dto.sellerRating ?? null,
     seller_comments: dto.sellerComments?.trim() ?? '',
     seller_repurchase_pct: dto.sellerRepurchasePct ?? null,
     ojeador_validated: dto.ojeadorValidated ?? false,
+    ojeador_name: dto.ojeadorName?.trim() ?? '',
+    ojeador_location: dto.ojeadorLocation?.trim() ?? '',
+    ojeador_rating: dto.ojeadorRating ?? null,
+    ojeador_comments: dto.ojeadorComments?.trim() ?? '',
     spain_sales_name: dto.spainSalesName?.trim() ?? '',
     spain_sales_phone: dto.spainSalesPhone?.trim() ?? '',
     spain_sales_email: dto.spainSalesEmail?.trim() ?? '',
@@ -206,20 +239,34 @@ export function toCampaignUpdate(dto: UpdateCampaignDTO): Record<string, unknown
   if (dto.category !== undefined) payload.category = dto.category
   if (dto.unitPriceEur !== undefined) payload.unit_price_eur = dto.unitPriceEur
   if (dto.unitPriceCny !== undefined) payload.unit_price_cny = dto.unitPriceCny
+  if (dto.transportTotalEur !== undefined) payload.transport_total_eur = dto.transportTotalEur
   if (dto.costLogisticsEur !== undefined) {
     payload.cost_logistics_eur = dto.costLogisticsEur
   }
+  if (dto.customsTotalEur !== undefined) payload.customs_total_eur = dto.customsTotalEur
   if (dto.costIvaEur !== undefined) payload.cost_iva_eur = dto.costIvaEur
   if (dto.costArancelesEur !== undefined) payload.cost_aranceles_eur = dto.costArancelesEur
+  if (dto.certificationsRequired !== undefined) {
+    payload.certifications_required = dto.certificationsRequired
+  }
+  if (dto.certificationsTotalEur !== undefined) {
+    payload.certifications_total_eur = dto.certificationsTotalEur
+  }
   if (dto.costCertificacionesEur !== undefined) {
     payload.cost_certificaciones_eur = dto.costCertificacionesEur
   }
+  if (dto.deliveryPort !== undefined) payload.delivery_port = dto.deliveryPort
+  if (dto.containerUnits !== undefined) payload.container_units = dto.containerUnits
   if (dto.sellerRating !== undefined) payload.seller_rating = dto.sellerRating
   if (dto.sellerComments !== undefined) payload.seller_comments = dto.sellerComments
   if (dto.sellerRepurchasePct !== undefined) {
     payload.seller_repurchase_pct = dto.sellerRepurchasePct
   }
   if (dto.ojeadorValidated !== undefined) payload.ojeador_validated = dto.ojeadorValidated
+  if (dto.ojeadorName !== undefined) payload.ojeador_name = dto.ojeadorName
+  if (dto.ojeadorLocation !== undefined) payload.ojeador_location = dto.ojeadorLocation
+  if (dto.ojeadorRating !== undefined) payload.ojeador_rating = dto.ojeadorRating
+  if (dto.ojeadorComments !== undefined) payload.ojeador_comments = dto.ojeadorComments
   if (dto.spainSalesName !== undefined) payload.spain_sales_name = dto.spainSalesName
   if (dto.spainSalesPhone !== undefined) payload.spain_sales_phone = dto.spainSalesPhone
   if (dto.spainSalesEmail !== undefined) payload.spain_sales_email = dto.spainSalesEmail

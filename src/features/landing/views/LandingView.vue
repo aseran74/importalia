@@ -221,7 +221,7 @@ onBeforeUnmount(() => {
         <div class="hidden items-center gap-2 md:flex">
           <RouterLink
             to="/login"
-            class="rounded-xl px-3 py-2 text-sm font-medium text-white/80 transition hover:bg-white/10 hover:text-white"
+            class="rounded-xl border border-sky-300/30 bg-sky-950/45 px-4 py-2 text-sm font-bold text-sky-50 shadow-lg shadow-sky-950/20 backdrop-blur-sm transition hover:border-sky-200/50 hover:bg-sky-800/55 hover:text-white"
           >
             Entrar
           </RouterLink>
@@ -280,7 +280,7 @@ onBeforeUnmount(() => {
         </RouterLink>
         <RouterLink
           to="/login"
-          class="block rounded-xl px-4 py-3 text-sm font-semibold text-white/90 transition hover:bg-white/10"
+          class="mt-2 block rounded-xl border border-sky-300/30 bg-sky-950/60 px-4 py-3 text-center text-sm font-bold text-sky-50 shadow-lg shadow-sky-950/20 transition hover:bg-sky-800/60"
           @click="mobileMenuOpen = false"
         >
           Entrar

@@ -28,6 +28,18 @@ const router = createRouter({
           meta: { title: 'Detalle de campaña' },
         },
         {
+          path: 'campaigns/:id/edit',
+          name: 'campaign-edit',
+          component: () => import('@/features/campaigns/views/EditCampaignView.vue'),
+          meta: { requiresAuth: true, title: 'Editar campaña' },
+        },
+        {
+          path: 'admin/campaigns',
+          name: 'admin-campaigns',
+          component: () => import('@/features/campaigns/views/AdminCampaignsView.vue'),
+          meta: { requiresAuth: true, requiresAdmin: true, title: 'Admin campañas' },
+        },
+        {
           path: 'my-orders',
           name: 'my-orders',
           component: () => import('@/features/orders/views/MyOrdersView.vue'),
@@ -92,6 +104,10 @@ router.beforeEach(async (to) => {
       name: 'login',
       query: { redirect: to.fullPath },
     }
+  }
+
+  if (to.meta.requiresAdmin && !authStore.isAdmin) {
+    return { name: 'campaigns' }
   }
 
   if (to.meta.guestOnly && authStore.isAuthenticated) {

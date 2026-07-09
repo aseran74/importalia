@@ -26,6 +26,14 @@ export type CampaignCategory =
   | 'food'
   | 'other'
 
+export type DeliveryPort =
+  | 'algeciras'
+  | 'valencia'
+  | 'barcelona'
+  | 'bilbao'
+  | 'cartagena'
+  | 'las_palmas'
+
 export interface Campaign {
   id: string
   title: string
@@ -37,10 +45,16 @@ export interface Campaign {
   // Precios
   unitPriceEur: number // precio por unidad en EUR (incluye gastos)
   unitPriceCny?: number // precio original en yuanes (referencia)
+  transportTotalEur?: number
   costLogisticsEur?: number
+  customsTotalEur?: number
   costIvaEur?: number
   costArancelesEur?: number
+  certificationsRequired?: boolean
+  certificationsTotalEur?: number
   costCertificacionesEur?: number
+  deliveryPort?: DeliveryPort
+  containerUnits?: number
   shippingIncluded: boolean
   customsDutyIncluded: boolean
 
@@ -49,6 +63,10 @@ export interface Campaign {
   sellerComments?: string
   sellerRepurchasePct?: number
   ojeadorValidated?: boolean
+  ojeadorName?: string
+  ojeadorLocation?: string
+  ojeadorRating?: number
+  ojeadorComments?: string
 
   // Responsable ventas España
   spainSalesName?: string
@@ -94,10 +112,16 @@ export interface CreateCampaignDTO {
   category: CampaignCategory
   unitPriceEur: number
   unitPriceCny?: number
+  transportTotalEur?: number
   costLogisticsEur?: number
+  customsTotalEur?: number
   costIvaEur?: number
   costArancelesEur?: number
+  certificationsRequired?: boolean
+  certificationsTotalEur?: number
   costCertificacionesEur?: number
+  deliveryPort?: DeliveryPort
+  containerUnits?: number
   minUnits: number
   maxUnits?: number
   deadline: string // ISO string
@@ -108,6 +132,10 @@ export interface CreateCampaignDTO {
   sellerComments?: string
   sellerRepurchasePct?: number
   ojeadorValidated?: boolean
+  ojeadorName?: string
+  ojeadorLocation?: string
+  ojeadorRating?: number
+  ojeadorComments?: string
   spainSalesName?: string
   spainSalesPhone?: string
   spainSalesEmail?: string

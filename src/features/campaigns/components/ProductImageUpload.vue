@@ -5,6 +5,7 @@ import AppIcon from '@/shared/components/AppIcon.vue'
 const props = defineProps<{
   modelValue: File[]
   maxFiles?: number
+  existingUrls?: string[]
 }>()
 
 const emit = defineEmits<{
@@ -73,7 +74,22 @@ onUnmounted(() => {
       />
     </label>
 
-    <div v-if="previews.length > 0" class="grid grid-cols-3 gap-2 sm:grid-cols-5">
+    <div
+      v-if="(props.existingUrls?.length ?? 0) > 0 || previews.length > 0"
+      class="grid grid-cols-3 gap-2 sm:grid-cols-5"
+    >
+      <div
+        v-for="url in props.existingUrls"
+        :key="url"
+        class="relative aspect-square overflow-hidden rounded-xl border border-slate-200"
+      >
+        <img :src="url" alt="" class="h-full w-full object-cover" />
+        <span
+          class="absolute bottom-1 left-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white"
+        >
+          Actual
+        </span>
+      </div>
       <div
         v-for="(item, index) in previews"
         :key="item.url"
