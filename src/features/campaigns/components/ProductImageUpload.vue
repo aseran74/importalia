@@ -10,6 +10,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   'update:modelValue': [files: File[]]
+  'update:existingUrls': [urls: string[]]
 }>()
 
 const max = computed(() => props.maxFiles ?? 5)
@@ -42,6 +43,10 @@ function removeAt(index: number): void {
   const next = props.modelValue.filter((_, i) => i !== index)
   syncPreviews(next)
   emit('update:modelValue', next)
+}
+
+function removeExisting(url: string): void {
+  emit('update:existingUrls', (props.existingUrls ?? []).filter((item) => item !== url))
 }
 
 onUnmounted(() => {
@@ -81,7 +86,7 @@ onUnmounted(() => {
       <div
         v-for="url in props.existingUrls"
         :key="url"
-        class="relative aspect-square overflow-hidden rounded-xl border border-slate-200"
+        class="group relative aspect-square overflow-hidden rounded-xl border border-slate-200"
       >
         <img :src="url" alt="" class="h-full w-full object-cover" />
         <span
@@ -89,6 +94,13 @@ onUnmounted(() => {
         >
           Actual
         </span>
+        <button
+          type="button"
+          class="absolute right-1 top-1 rounded-md bg-red-600/80 px-1.5 py-0.5 text-xs font-semibold text-white opacity-0 transition group-hover:opacity-100"
+          @click="removeExisting(url)"
+        >
+          ✕
+        </button>
       </div>
       <div
         v-for="(item, index) in previews"

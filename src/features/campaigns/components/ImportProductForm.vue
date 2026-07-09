@@ -6,6 +6,7 @@ import StarRatingInput from '@/shared/components/StarRatingInput.vue'
 import ProductImageUpload from '@/features/campaigns/components/ProductImageUpload.vue'
 import ImportShippingCalculator from '@/features/campaigns/components/ImportShippingCalculator.vue'
 import { useCurrencyFormat } from '@/shared/composables/useCurrencyFormat'
+import { COSTE_CONTENEDOR_COMPLETO_EUR } from '@/shared/utils/shippingCostCalculator'
 import type {
   Campaign,
   CampaignCategory,
@@ -15,7 +16,12 @@ import type {
 import type { SupplierPlatform } from '@/types/supplier.types'
 
 const emit = defineEmits<{
-  submit: [dto: CreateCampaignDTO, images: File[], mode: 'draft' | 'publish']
+  submit: [
+    dto: CreateCampaignDTO,
+    images: File[],
+    mode: 'draft' | 'publish',
+    existingImageUrls: string[],
+  ]
 }>()
 
 const props = withDefaults(defineProps<{
@@ -58,6 +64,9 @@ const deliveryPorts: { value: DeliveryPort; label: string }[] = [
   { value: 'las_palmas', label: 'Las Palmas' },
 ]
 
+const DEFAULT_CUSTOMS_PERCENT = 7
+const DEFAULT_IVA_PERCENT = 21
+
 const platformLabels: Record<SupplierPlatform, string> = {
   aliexpress: 'AliExpress',
   '1688': '1688.com',
@@ -74,9 +83,11 @@ const form = reactive({
   unitPriceEur: '' as string | number,
   unitPriceCny: '' as string | number,
   productCostEur: '' as string | number,
-  transportTotalEur: '' as string | number,
+  transportTotalEur: COSTE_CONTENEDOR_COMPLETO_EUR as string | number,
   costLogisticsEur: '' as string | number,
   customsTotalEur: '' as string | number,
+  customsPct: DEFAULT_CUSTOMS_PERCENT as string | number,
+  ivaPct: DEFAULT_IVA_PERCENT as string | number,
   costIvaEur: '' as string | number,
   costArancelesEur: '' as string | number,
   certificationsRequired: false,
@@ -115,6 +126,7 @@ const hasSpainSalesContact = computed(() =>
 )
 
 const images = ref<File[]>([])
+const existingImageUrls = ref<string[]>([])
 const formError = ref<string | null>(null)
 const logisticsCostPerUnit = ref<number | null>(null)
 const logisticsScenario = ref<string | null>(null)
@@ -158,35 +170,53 @@ function handleLogisticsCost(
 
 const importCostBreakdown = computed(() => ({
   product: parseAmount(form.productCostEur),
-  logistics: parseAmount(form.costLogisticsEur),
-  iva: parseAmount(form.costIvaEur),
   aranceles: parseAmount(form.costArancelesEur),
+  iva: parseAmount(form.costIvaEur),
+  logistics: parseAmount(form.costLogisticsEur),
   certificaciones: form.certificationsRequired ? parseAmount(form.costCertificacionesEur) : 0,
 }))
 
-const suggestedUnitPrice = computed(() => {
-  const { product, logistics, iva, aranceles, certificaciones } = importCostBreakdown.value
-  const total = product + logistics + iva + aranceles + certificaciones
-  return total > 0 ? total : null
+const portPickupTotalPerUnit = computed(() => {
+  const { product, aranceles, iva, logistics, certificaciones } = importCostBreakdown.value
+  const total = product + aranceles + iva + logistics + certificaciones
+  return total > 0 ? roundMoney(total) : null
 })
 
-const hasImportCostBreakdown = computed(() => {
-  const { product, logistics, iva, aranceles, certificaciones } = importCostBreakdown.value
-  return (
-    product > 0 ||
-    logistics > 0 ||
-    parseAmount(form.transportTotalEur) > 0 ||
-    parseAmount(form.customsTotalEur) > 0 ||
-    iva > 0 ||
-    aranceles > 0 ||
-    parseAmount(form.certificationsTotalEur) > 0 ||
-    certificaciones > 0
-  )
-})
+const hasImportCostBreakdown = computed(() => portPickupTotalPerUnit.value != null)
 
-function applySuggestedUnitPrice(): void {
-  if (suggestedUnitPrice.value != null) {
-    form.unitPriceEur = Math.round(suggestedUnitPrice.value * 100) / 100
+function recalculateDerivedCosts(): void {
+  const productCost = parseAmount(form.productCostEur)
+  const customsPct = parseAmount(form.customsPct) || DEFAULT_CUSTOMS_PERCENT
+  const ivaPct = parseAmount(form.ivaPct) || DEFAULT_IVA_PERCENT
+  const units = unitsForCostSplit()
+
+  if (productCost > 0) {
+    form.costArancelesEur = roundMoney(productCost * (customsPct / 100))
+    form.costIvaEur = roundMoney(productCost * (ivaPct / 100))
+    if (units > 0) {
+      form.customsTotalEur = roundMoney(parseAmount(form.costArancelesEur) * units)
+    }
+  } else {
+    form.costArancelesEur = ''
+    form.costIvaEur = ''
+    if (!parseAmount(form.customsTotalEur)) {
+      form.customsTotalEur = ''
+    }
+  }
+
+  if (parseAmount(form.transportTotalEur) > 0) {
+    applyTransportUnitCost()
+  }
+
+  if (form.certificationsRequired) {
+    applyCertificationsUnitCost()
+  } else {
+    form.certificationsTotalEur = ''
+    form.costCertificacionesEur = ''
+  }
+
+  if (portPickupTotalPerUnit.value != null) {
+    form.unitPriceEur = portPickupTotalPerUnit.value
   }
 }
 
@@ -195,13 +225,6 @@ function applyTransportUnitCost(): void {
   if (cost > 0) {
     form.costLogisticsEur = cost
     logisticsCostPerUnit.value = cost
-  }
-}
-
-function applyCustomsUnitCost(): void {
-  const cost = splitTotalByUnits(form.customsTotalEur)
-  if (cost > 0) {
-    form.costArancelesEur = cost
   }
 }
 
@@ -264,12 +287,24 @@ function hydrateFromCampaign(campaign: Campaign): void {
   form.category = campaign.category
   form.unitPriceEur = campaign.unitPriceEur
   form.unitPriceCny = campaign.unitPriceCny ?? ''
-  form.transportTotalEur = campaign.transportTotalEur ?? ''
+  form.transportTotalEur = campaign.transportTotalEur ?? COSTE_CONTENEDOR_COMPLETO_EUR
   form.costLogisticsEur = campaign.costLogisticsEur ?? ''
-  form.productCostEur = ''
   form.customsTotalEur = campaign.customsTotalEur ?? ''
+  form.customsPct = DEFAULT_CUSTOMS_PERCENT
+  form.ivaPct = DEFAULT_IVA_PERCENT
   form.costIvaEur = campaign.costIvaEur ?? ''
   form.costArancelesEur = campaign.costArancelesEur ?? ''
+  if (campaign.costArancelesEur != null && campaign.costArancelesEur > 0) {
+    form.productCostEur = roundMoney(campaign.costArancelesEur / (DEFAULT_CUSTOMS_PERCENT / 100))
+  } else {
+    const knownCosts =
+      (campaign.costLogisticsEur ?? 0) +
+      (campaign.costIvaEur ?? 0) +
+      (campaign.costArancelesEur ?? 0) +
+      (campaign.costCertificacionesEur ?? 0)
+    const estimatedProduct = campaign.unitPriceEur - knownCosts
+    form.productCostEur = estimatedProduct > 0 ? roundMoney(estimatedProduct) : ''
+  }
   form.certificationsRequired = campaign.certificationsRequired ?? false
   form.certificationsTotalEur = campaign.certificationsTotalEur ?? ''
   form.costCertificacionesEur = campaign.costCertificacionesEur ?? ''
@@ -297,31 +332,23 @@ function hydrateFromCampaign(campaign: Campaign): void {
   logisticsCostPerUnit.value = campaign.costLogisticsEur ?? null
   logisticsScenario.value = campaign.costLogisticsEur != null ? 'coste guardado' : null
   images.value = []
+  existingImageUrls.value = [...campaign.images]
 }
 
 watch(
-  () => [form.transportTotalEur, form.containerUnits, form.minUnits],
+  () => [
+    form.productCostEur,
+    form.customsPct,
+    form.ivaPct,
+    form.transportTotalEur,
+    form.containerUnits,
+    form.minUnits,
+    form.certificationsTotalEur,
+    form.certificationsRequired,
+    logisticsCostPerUnit.value,
+  ],
   () => {
-    applyTransportUnitCost()
-  },
-)
-
-watch(
-  () => [form.customsTotalEur, form.containerUnits, form.minUnits],
-  () => {
-    applyCustomsUnitCost()
-  },
-)
-
-watch(
-  () => [form.certificationsTotalEur, form.containerUnits, form.minUnits, form.certificationsRequired],
-  () => {
-    if (form.certificationsRequired) {
-      applyCertificationsUnitCost()
-    } else {
-      form.certificationsTotalEur = ''
-      form.costCertificacionesEur = ''
-    }
+    recalculateDerivedCosts()
   },
 )
 
@@ -356,8 +383,7 @@ function validateStep(step: number): string | null {
   if (step === 0) {
     if (form.title.trim().length < 3) return 'El nombre del producto debe tener al menos 3 caracteres'
     if (!form.productUrl.trim().startsWith('http')) return 'Pega la URL del producto en China'
-    const existingImages = props.initialCampaign?.images.length ?? 0
-    if (props.requireImages && existingImages + images.value.length === 0) {
+    if (props.requireImages && existingImageUrls.value.length + images.value.length === 0) {
       return 'Sube al menos una foto del producto'
     }
     if (form.sellerRepurchasePct !== '') {
@@ -377,9 +403,24 @@ function validateStep(step: number): string | null {
   }
 
   if (step === 1) {
-    if (Number(form.unitPriceEur) <= 0) return 'Indica el precio por unidad en euros'
+    if (parseAmount(form.productCostEur) <= 0) {
+      return 'Indica el precio de compra en fábrica (€/ud)'
+    }
+    if (Number(form.unitPriceEur) <= 0) return 'Completa el desglose para calcular el precio en puerto'
     if (Number(form.minUnits) <= 0) return 'Indica el mínimo de unidades para activar el pedido'
     if (!form.deliveryPort) return 'Selecciona el puerto de entrega en España'
+    if (form.customsPct !== '') {
+      const customsPct = Number(form.customsPct)
+      if (!Number.isFinite(customsPct) || customsPct < 0 || customsPct > 100) {
+        return 'El porcentaje de aranceles debe estar entre 0 y 100'
+      }
+    }
+    if (form.ivaPct !== '') {
+      const ivaPct = Number(form.ivaPct)
+      if (!Number.isFinite(ivaPct) || ivaPct < 0 || ivaPct > 100) {
+        return 'El porcentaje de IVA debe estar entre 0 y 100'
+      }
+    }
     if (form.maxUnits !== '' && Number(form.maxUnits) < Number(form.minUnits)) {
       return 'El máximo no puede ser menor que el mínimo'
     }
@@ -467,7 +508,13 @@ function handleSubmit(mode: 'draft' | 'publish'): void {
   }
 
   formError.value = null
-  emit('submit', buildDto(mode === 'draft' ? 'draft' : 'open'), images.value, mode)
+  emit(
+    'submit',
+    buildDto(mode === 'draft' ? 'draft' : 'open'),
+    images.value,
+    mode,
+    existingImageUrls.value,
+  )
 }
 </script>
 
@@ -680,7 +727,10 @@ function handleSubmit(mode: 'draft' | 'publish'): void {
 
         <div>
           <span class="mb-2 block text-sm font-medium text-slate-700">Fotos del producto</span>
-          <ProductImageUpload v-model="images" :existing-urls="initialCampaign?.images ?? []" />
+          <ProductImageUpload
+            v-model="images"
+            v-model:existing-urls="existingImageUrls"
+          />
         </div>
       </div>
 
@@ -692,11 +742,72 @@ function handleSubmit(mode: 'draft' | 'publish'): void {
         <div>
           <h2 class="text-lg font-semibold text-slate-900">Costes de importación</h2>
           <p class="mt-1 text-sm text-slate-600">
-            Calcula el coste logístico por unidad y define el precio final en España.
+            Parte del precio de compra, aplica aranceles e IVA, suma el transporte y obtén el coste
+            exacto por unidad para recoger en puerto.
           </p>
         </div>
 
-        <ImportShippingCalculator @cost-per-unit="handleLogisticsCost" />
+        <div class="space-y-4">
+          <div class="rounded-xl border border-slate-200 bg-white p-4">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Paso 1</p>
+            <AppInput
+              v-model="form.productCostEur"
+              label="Precio de compra en fábrica (€/ud)"
+              type="number"
+              placeholder="100.00"
+              required
+            />
+          </div>
+
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Paso 2</p>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <AppInput
+                v-model="form.customsPct"
+                :label="`Aranceles (% sobre compra, por defecto ${DEFAULT_CUSTOMS_PERCENT}%)`"
+                type="number"
+                placeholder="7"
+              />
+              <div class="flex flex-col justify-end">
+                <span class="text-sm font-medium text-slate-700">Aranceles por unidad</span>
+                <p class="mt-1 text-2xl font-bold text-slate-900">
+                  {{
+                    importCostBreakdown.aranceles > 0
+                      ? formatEur(importCostBreakdown.aranceles)
+                      : '—'
+                  }}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Paso 3</p>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <AppInput
+                v-model="form.ivaPct"
+                :label="`IVA importación (% sobre compra, por defecto ${DEFAULT_IVA_PERCENT}%)`"
+                type="number"
+                placeholder="21"
+              />
+              <div class="flex flex-col justify-end">
+                <span class="text-sm font-medium text-slate-700">IVA por unidad</span>
+                <p class="mt-1 text-2xl font-bold text-slate-900">
+                  {{ importCostBreakdown.iva > 0 ? formatEur(importCostBreakdown.iva) : '—' }}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-200 bg-white p-4">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Paso 4</p>
+            <p class="mb-3 text-sm text-slate-600">
+              Calcula el transporte marítimo según las medidas del embalaje. El coste se reparte
+              entre las unidades del contenedor.
+            </p>
+            <ImportShippingCalculator @cost-per-unit="handleLogisticsCost" />
+          </div>
+        </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
           <label class="block space-y-1.5">
@@ -725,76 +836,15 @@ function handleSubmit(mode: 'draft' | 'publish'): void {
           v-if="logisticsCostPerUnit != null"
           class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
         >
-          Coste logístico estimado ({{ logisticsScenario }}):
+          Transporte marítimo ({{ logisticsScenario }}):
           <strong>{{ formatEur(logisticsCostPerUnit) }}/ud</strong>
           <span v-if="form.containerUnits" class="ml-1">
-            con {{ Number(form.containerUnits).toLocaleString('es-ES') }} uds calculadas.
+            · {{ Number(form.containerUnits).toLocaleString('es-ES') }} uds en contenedor
+          </span>
+          <span v-if="parseAmount(form.transportTotalEur) > 0" class="ml-1">
+            · {{ formatEur(parseAmount(form.transportTotalEur)) }} total
           </span>
         </p>
-
-        <div class="space-y-3">
-          <h3 class="text-sm font-semibold text-slate-900">Desglose de costes por campaña y unidad</h3>
-          <p class="text-sm text-slate-600">
-            Los totales se dividen automáticamente entre las unidades calculadas por contenedor,
-            pero puedes ajustar cada precio individual.
-          </p>
-          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <AppInput
-              v-model="form.productCostEur"
-              label="Precio de compra (€/ud)"
-              type="number"
-              placeholder="8.00"
-            />
-            <AppInput
-              v-model="form.transportTotalEur"
-              label="Transporte total (€)"
-              type="number"
-              placeholder="4500"
-            />
-            <div class="space-y-1.5">
-              <AppInput
-                v-model="form.costLogisticsEur"
-                label="Transporte individual (€/ud)"
-                type="number"
-                placeholder="Auto"
-              />
-              <button
-                type="button"
-                class="text-xs font-semibold text-indigo-600 hover:text-indigo-800"
-                @click="applyTransportUnitCost"
-              >
-                Recalcular desde total
-              </button>
-            </div>
-            <AppInput
-              v-model="form.customsTotalEur"
-              label="Aduanas total (€)"
-              type="number"
-              placeholder="1200"
-            />
-            <div class="space-y-1.5">
-              <AppInput
-                v-model="form.costArancelesEur"
-                label="Aduanas individual (€/ud)"
-                type="number"
-                placeholder="Auto"
-              />
-              <button
-                type="button"
-                class="text-xs font-semibold text-indigo-600 hover:text-indigo-800"
-                @click="applyCustomsUnitCost"
-              >
-                Recalcular desde total
-              </button>
-            </div>
-            <AppInput
-              v-model="form.costIvaEur"
-              label="Coste IVA (€/ud)"
-              type="number"
-              placeholder="1.68"
-            />
-          </div>
-        </div>
 
         <div class="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
           <label class="flex items-start gap-3 text-sm text-slate-700">
@@ -804,10 +854,9 @@ function handleSubmit(mode: 'draft' | 'publish'): void {
               class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600"
             />
             <span>
-              <span class="font-medium">Necesita certificaciones u homologaciones</span>
+              <span class="font-medium">Paso 5 — Certificaciones u homologaciones (opcional)</span>
               <span class="mt-0.5 block text-xs text-slate-500">
-                Actívalo si el producto requiere CE, homologación, ensayos técnicos o documentación
-                específica para venderlo en España.
+                CE, homologación, ensayos técnicos u otra documentación para vender en España.
               </span>
             </span>
           </label>
@@ -815,79 +864,65 @@ function handleSubmit(mode: 'draft' | 'publish'): void {
           <div v-if="form.certificationsRequired" class="grid gap-4 sm:grid-cols-2">
             <AppInput
               v-model="form.certificationsTotalEur"
-              label="Certificaciones/homologaciones total (€)"
+              label="Certificaciones total campaña (€)"
               type="number"
               placeholder="900"
             />
-            <div class="space-y-1.5">
-              <AppInput
-                v-model="form.costCertificacionesEur"
-                label="Certificaciones/homologaciones individual (€/ud)"
-                type="number"
-                placeholder="Auto"
-              />
-              <button
-                type="button"
-                class="text-xs font-semibold text-indigo-600 hover:text-indigo-800"
-                @click="applyCertificationsUnitCost"
-              >
-                Recalcular desde total
-              </button>
+            <div class="flex flex-col justify-end">
+              <span class="text-sm font-medium text-slate-700">Certificaciones por unidad</span>
+              <p class="mt-1 text-2xl font-bold text-slate-900">
+                {{
+                  importCostBreakdown.certificaciones > 0
+                    ? formatEur(importCostBreakdown.certificaciones)
+                    : '—'
+                }}
+              </p>
             </div>
           </div>
         </div>
 
         <div
-          v-if="hasImportCostBreakdown"
-          class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm"
+          v-if="portPickupTotalPerUnit != null"
+          class="port-pickup-total rounded-2xl border border-indigo-500/30 bg-slate-900/90 p-5 text-white"
         >
-          <h4 class="font-semibold text-slate-900">Resumen por unidad</h4>
-          <dl class="mt-3 space-y-1.5 text-slate-600">
-            <div v-if="importCostBreakdown.product > 0" class="flex justify-between gap-4">
-              <dt>Compra</dt>
+          <h3 class="text-sm font-semibold uppercase tracking-wide text-white">
+            Coste total recogida en puerto
+          </h3>
+          <p class="mt-2 text-3xl font-bold text-white">
+            {{ formatEur(portPickupTotalPerUnit) }}
+            <span class="text-base font-medium text-slate-300">/ unidad</span>
+          </p>
+          <dl class="mt-4 space-y-1.5 border-t border-white/10 pt-4 text-sm text-white">
+            <div class="flex justify-between gap-4">
+              <dt>Compra fábrica</dt>
               <dd>{{ formatEur(importCostBreakdown.product) }}</dd>
             </div>
-            <div v-if="importCostBreakdown.logistics > 0" class="flex justify-between gap-4">
-              <dt>Logística</dt>
-              <dd>{{ formatEur(importCostBreakdown.logistics) }}</dd>
+            <div v-if="importCostBreakdown.aranceles > 0" class="flex justify-between gap-4">
+              <dt>+ Aranceles ({{ form.customsPct }}%)</dt>
+              <dd>{{ formatEur(importCostBreakdown.aranceles) }}</dd>
             </div>
             <div v-if="importCostBreakdown.iva > 0" class="flex justify-between gap-4">
-              <dt>IVA</dt>
+              <dt>+ IVA ({{ form.ivaPct }}%)</dt>
               <dd>{{ formatEur(importCostBreakdown.iva) }}</dd>
             </div>
-            <div v-if="importCostBreakdown.aranceles > 0" class="flex justify-between gap-4">
-              <dt>Aranceles</dt>
-              <dd>{{ formatEur(importCostBreakdown.aranceles) }}</dd>
+            <div v-if="importCostBreakdown.logistics > 0" class="flex justify-between gap-4">
+              <dt>+ Transporte marítimo</dt>
+              <dd>{{ formatEur(importCostBreakdown.logistics) }}</dd>
             </div>
             <div
               v-if="importCostBreakdown.certificaciones > 0"
               class="flex justify-between gap-4"
             >
-              <dt>Certificaciones</dt>
+              <dt>+ Certificaciones</dt>
               <dd>{{ formatEur(importCostBreakdown.certificaciones) }}</dd>
             </div>
-            <div
-              v-if="suggestedUnitPrice != null"
-              class="flex justify-between gap-4 border-t border-slate-200 pt-2 font-semibold text-slate-900"
-            >
-              <dt>Total sugerido</dt>
-              <dd>{{ formatEur(suggestedUnitPrice) }}</dd>
-            </div>
           </dl>
-          <button
-            v-if="suggestedUnitPrice != null"
-            type="button"
-            class="mt-3 text-sm font-medium text-indigo-600 hover:text-indigo-800"
-            @click="applySuggestedUnitPrice"
-          >
-            Aplicar precio sugerido al precio por unidad
-          </button>
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
           <AppInput
             v-model="form.unitPriceEur"
-            label="Precio por unidad (€)"
+            label="Precio de campaña (€/ud) — se rellena con el total en puerto"
             type="number"
             placeholder="12.50"
             required
@@ -1001,10 +1036,17 @@ function handleSubmit(mode: 'draft' | 'publish'): void {
               <dd class="text-right font-medium text-slate-900">{{ form.title || '—' }}</dd>
             </div>
             <div class="flex justify-between gap-4">
-              <dt>Precio/unidad</dt>
+              <dt>Precio/unidad (puerto)</dt>
               <dd class="font-medium text-slate-900">
                 {{ form.unitPriceEur ? formatEur(Number(form.unitPriceEur)) : '—' }}
               </dd>
+            </div>
+            <div
+              v-if="parseAmount(form.productCostEur) > 0"
+              class="flex justify-between gap-4 text-xs text-slate-500"
+            >
+              <dt>Compra fábrica</dt>
+              <dd>{{ formatEur(parseAmount(form.productCostEur)) }}</dd>
             </div>
             <div v-if="form.deliveryPort" class="flex justify-between gap-4">
               <dt>Puerto</dt>
@@ -1079,7 +1121,7 @@ function handleSubmit(mode: 'draft' | 'publish'): void {
             <div class="flex justify-between gap-4">
               <dt>Fotos</dt>
               <dd class="font-medium text-slate-900">
-                {{ (initialCampaign?.images.length ?? 0) + images.length }}
+                {{ existingImageUrls.length + images.length }}
               </dd>
             </div>
             <div
@@ -1256,5 +1298,17 @@ function handleSubmit(mode: 'draft' | 'publish'): void {
 .import-form-dark :deep(.text-amber-800),
 .import-form-dark :deep(.text-amber-700) {
   color: rgb(253 230 138);
+}
+
+.import-form-dark .port-pickup-total,
+.import-form-dark .port-pickup-total :deep(dt),
+.import-form-dark .port-pickup-total :deep(dd),
+.import-form-dark .port-pickup-total :deep(h3),
+.import-form-dark .port-pickup-total :deep(p) {
+  color: rgb(255 255 255);
+}
+
+.import-form-dark .port-pickup-total :deep(.text-slate-300) {
+  color: rgb(203 213 225);
 }
 </style>

@@ -1,5 +1,5 @@
-/** Coste puerta a puerta Shanghai–España (actualizar con cotización real del transitario). */
-export const COSTE_CONTENEDOR_COMPLETO_EUR = 4500
+/** Coste de referencia para transportar un contenedor completo. */
+export const COSTE_CONTENEDOR_COMPLETO_EUR = 4000
 
 /** Los costes fijos (aduanas, gestión) no bajan al 50% al compartir medio contenedor. */
 export const FACTOR_COSTE_MEDIO_CONTENEDOR = 0.6

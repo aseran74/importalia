@@ -25,6 +25,7 @@ async function handleSubmit(
   dto: CreateCampaignDTO,
   images: File[],
   _mode: 'draft' | 'publish',
+  existingImageUrls: string[],
 ): Promise<void> {
   if (!canEdit.value) {
     return
@@ -36,6 +37,7 @@ async function handleSubmit(
   try {
     const payload: UpdateCampaignDTO = {
       ...dto,
+      images: existingImageUrls,
       status: _mode === 'draft' ? 'draft' : (campaign.value?.status ?? dto.status),
     }
 
